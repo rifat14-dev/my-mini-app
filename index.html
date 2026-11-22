@@ -243,8 +243,8 @@
       <div class="card" onclick="go('farm')">
         <span class="em"><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span><div class="t">FARM</div><div class="d">Plant &amp; harvest crops</div>
       </div>
-      <div class="card" onclick="go('shop')">
-        <span class="em">🛒</span><div class="t">SHOP</div><div class="d">Buy seeds, sell crops</div>
+      <div class="card" onclick="go('vip')">
+        <span class="em">👑</span><div class="t">VIP</div><div class="d">Exclusive perks</div>
       </div>
       <div class="card" id="bonusCard" onclick="go('daily')">
         <span class="badge" id="bonusBadge">+100</span>
@@ -266,9 +266,9 @@
     <button class="btn" id="buyPlot"></button>
   </div>
 
-  <!-- SHOP PAGE -->
-  <div class="page" id="p-shop">
-    <div class="soonbox">🛒 SHOP<div>Coming next</div></div>
+  <!-- VIP PAGE -->
+  <div class="page" id="p-vip">
+    <div class="soonbox">👑 VIP<div>Coming soon</div></div>
   </div>
 
   <!-- DAILY PAGE -->
@@ -294,7 +294,7 @@
   <div class="nav">
     <div id="n-home" class="on" onclick="go('home')"><span>🏠</span>HOME</div>
     <div id="n-farm" onclick="go('farm')"><span><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span>FARM</div>
-    <div id="n-shop" onclick="go('shop')"><span>🛒</span>SHOP</div>
+    <div id="n-vip" onclick="go('vip')"><span>👑</span>VIP</div>
     <div id="n-daily" onclick="go('daily')"><span>🎁</span>DAILY</div>
     <div id="n-ranking" onclick="go('ranking')"><span>🏆</span>RANKING</div>
     <div id="n-profile" onclick="go('profile')"><span>👤</span>PROFILE</div>
@@ -346,7 +346,7 @@
   function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dstr(d); }
 
   /* ---------- NAVIGATION ---------- */
-  const PAGES = ["home", "farm", "shop", "daily", "ranking", "profile"];
+  const PAGES = ["home", "farm", "vip", "daily", "ranking", "profile"];
   function go(name) {
     PAGES.forEach(p => {
       document.getElementById("p-" + p).classList.toggle("on", p === name);
