@@ -81,15 +81,16 @@
 
   /* ---------- FARM ---------- */
   .sec { margin: 8px 14px 6px; font-size: 13px; letter-spacing: 2px; font-weight: bold; opacity: .9; }
-  .crops { display: flex; gap: 8px; padding: 0 14px; }
+  .crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px; }
   .crop {
-    flex: 1; padding: 8px 4px; text-align: center; border-radius: 14px; font-size: 12px; font-weight: bold;
+    padding: 8px 2px; text-align: center; border-radius: 14px; font-size: 12px; font-weight: bold;
     background: rgba(0,0,0,.25); border: 2px solid transparent;
   }
   .crop.sel { border-color: #fff176; background: rgba(0,0,0,.4); }
-  .crop .em { font-size: 46px; line-height: 1.1; display: block; }
-  .crop small { font-weight: normal; opacity: .9; }
-  .crop small .ic { font-size: 13px; }
+  .crop .em { font-size: 40px; line-height: 1.1; display: block; }
+  .crop small { display: block; font-weight: normal; opacity: .95; font-size: 11px; margin-top: 1px; }
+  .crop small.ad { color: #ffcc80; font-weight: bold; }
+  .crop small .ic { font-size: 12px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px; }
   .plot {
     aspect-ratio: 1; border-radius: 16px; background: #8b5a2b; border: 3px solid #6d4320;
@@ -108,6 +109,26 @@
   .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #bf360c; }
   .btn.off { background: #78909c; box-shadow: 0 4px 0 #455a64; }
   .btn .ic { font-size: 16px; }
+
+  /* ---------- AD OVERLAY ---------- */
+  #ad {
+    position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.94);
+    display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  }
+  #ad.on { display: flex; }
+  #ad .lab { font-size: 12px; letter-spacing: 3px; opacity: .7; }
+  #ad .cnt { margin-top: 6px; font-size: 22px; font-weight: 900; letter-spacing: 2px; color: #fff176; }
+  #ad .box {
+    margin-top: 16px; width: 80%; max-width: 320px; height: 180px; border-radius: 16px;
+    background: linear-gradient(135deg, #455a64, #263238); display: flex; align-items: center;
+    justify-content: center; font-size: 13px; letter-spacing: 2px; opacity: .9;
+  }
+  #ad .sec2 { margin-top: 18px; font-size: 46px; font-weight: 900; }
+  #ad .hint { margin-top: 4px; font-size: 12px; opacity: .7; }
+  #ad .x {
+    margin-top: 22px; padding: 8px 18px; border-radius: 18px; border: 1px solid rgba(255,255,255,.4);
+    background: transparent; color: #fff; font-size: 13px;
+  }
 
   /* ---------- DAILY ---------- */
   .dhead { text-align: center; padding: 6px 14px 12px; }
@@ -148,7 +169,7 @@
 
   #toast {
     position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
-    background: rgba(0,0,0,.85); color: #fff; padding: 10px 18px; z-index: 20;
+    background: rgba(0,0,0,.85); color: #fff; padding: 10px 18px; z-index: 40;
     border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .3s;
     pointer-events: none; white-space: nowrap;
   }
@@ -202,6 +223,34 @@
       <path d="M40 60 C44 80 48 90 50 98 C52 90 56 80 60 60 C54 70 46 70 40 60Z" fill="#81c784"/>
     </g>
 
+    <g id="carrot">
+      <path d="M50 97 C38 72 35 52 41 38 L59 38 C65 52 62 72 50 97Z" fill="#ef6c00"/>
+      <path d="M44 50 H54 M43 62 H52 M46 74 H53" stroke="#bf360c" stroke-width="2" stroke-linecap="round"/>
+      <path d="M50 40 C40 32 36 20 38 8 C46 14 50 26 50 40Z" fill="#43a047"/>
+      <path d="M50 40 C50 28 54 14 60 6 C62 20 58 32 50 40Z" fill="#66bb6a"/>
+      <path d="M50 40 C60 32 68 24 76 22 C72 32 62 38 50 40Z" fill="#2e7d32"/>
+    </g>
+
+    <g id="cauli">
+      <path d="M16 62 C20 86 38 96 50 96 C62 96 80 86 84 62 C70 76 30 76 16 62Z" fill="#66bb6a"/>
+      <path d="M20 64 C6 52 14 32 30 36 C32 18 54 14 62 28 C78 22 92 38 82 52 C94 60 86 76 70 72 L30 72 C26 72 22 68 20 64Z" fill="#f5f0dc" stroke="#d7ccc8" stroke-width="2"/>
+      <g fill="#fffde7" stroke="#e0d6b8" stroke-width="1">
+        <circle cx="34" cy="50" r="9"/><circle cx="52" cy="38" r="10"/><circle cx="70" cy="50" r="9"/>
+        <circle cx="44" cy="60" r="9"/><circle cx="60" cy="62" r="8"/>
+      </g>
+    </g>
+
+    <g id="berry">
+      <path d="M50 94 C20 76 12 46 26 34 C40 26 60 26 74 34 C88 46 80 76 50 94Z" fill="url(#red)"/>
+      <g fill="#ffee58">
+        <ellipse cx="38" cy="50" rx="2" ry="3"/><ellipse cx="52" cy="46" rx="2" ry="3"/><ellipse cx="64" cy="52" rx="2" ry="3"/>
+        <ellipse cx="44" cy="64" rx="2" ry="3"/><ellipse cx="58" cy="66" rx="2" ry="3"/><ellipse cx="50" cy="78" rx="2" ry="3"/>
+        <ellipse cx="32" cy="62" rx="2" ry="3"/><ellipse cx="68" cy="64" rx="2" ry="3"/>
+      </g>
+      <path d="M26 34 C38 24 46 32 50 34 C54 32 62 24 74 34 C64 42 56 38 50 42 C44 38 36 42 26 34Z" fill="#43a047"/>
+      <rect x="48" y="18" width="4" height="14" rx="2" fill="#2e7d32"/>
+    </g>
+
     <g id="sprout">
       <ellipse cx="50" cy="88" rx="26" ry="9" fill="#6d4320"/>
       <path d="M50 86 C50 72 50 64 50 56" stroke="#558b2f" stroke-width="4" fill="none" stroke-linecap="round"/>
@@ -223,6 +272,16 @@
     <div class="seed" id="seed"><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></div>
   </div>
   <div class="msg" id="msg">PREPARING THE FIELD...</div>
+</div>
+
+<!-- AD OVERLAY -->
+<div id="ad">
+  <div class="lab">ADVERTISEMENT</div>
+  <div class="cnt" id="adCount">AD 1 / 1</div>
+  <div class="box">YOUR AD HERE</div>
+  <div class="sec2" id="adSec">5</div>
+  <div class="hint">Please wait to continue</div>
+  <button class="x" onclick="cancelAds()">✕ Cancel</button>
 </div>
 
 <!-- APP -->
@@ -315,11 +374,16 @@
   const R = ic("rice"); // rice = game currency icon
 
   /* ---------- DATA ---------- */
+  // ads = how many ads to watch to plant. time = seconds to grow. sell = rice earned on harvest.
   const CROPS = {
-    rice:   { n: "Rice",   cost: 5,  time: 10, sell: 12 },
-    tomato: { n: "Tomato", cost: 20, time: 30, sell: 55 },
-    corn:   { n: "Corn",   cost: 50, time: 60, sell: 140 }
+    rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
+    corn:   { n: "Corn",        ads: 2, time: 20, sell: 30,  icon: "corn" },
+    carrot: { n: "Carrot",      ads: 3, time: 30, sell: 50,  icon: "carrot" },
+    cauli:  { n: "Cauliflower", ads: 4, time: 45, sell: 80,  icon: "cauli" },
+    tomato: { n: "Tomato",      ads: 5, time: 60, sell: 120, icon: "tomato" },
+    berry:  { n: "Strawberry",  ads: 6, time: 90, sell: 200, icon: "berry" }
   };
+  const AD_SECONDS = 5;
   const KEY = "farming_alive_full_v1";
   const MAX_PLOTS = 12;
   let state = { coins: 30, lastBonus: "", streak: 0, plots: [null, null, null, null] };
@@ -344,6 +408,31 @@
   }
   function today() { return dstr(new Date()); }
   function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dstr(d); }
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  /* ---------- ADS ---------- */
+  // NOTE: this is a PLACEHOLDER ad (a 5-second countdown screen).
+  // To show real ads, replace the countdown loop below with your ad network's SDK call.
+  let adBusy = false, adCancel = false;
+
+  function cancelAds() { adCancel = true; }
+
+  async function runAds(n) {
+    adBusy = true; adCancel = false;
+    const el = document.getElementById("ad");
+    el.classList.add("on");
+    for (let i = 1; i <= n; i++) {
+      document.getElementById("adCount").innerText = "AD " + i + " / " + n;
+      for (let s = AD_SECONDS; s > 0; s--) {
+        document.getElementById("adSec").innerText = s;
+        await sleep(1000);
+        if (adCancel) { el.classList.remove("on"); adBusy = false; return false; }
+      }
+    }
+    el.classList.remove("on");
+    adBusy = false;
+    return true;
+  }
 
   /* ---------- NAVIGATION ---------- */
   const PAGES = ["home", "farm", "vip", "daily", "ranking", "profile"];
@@ -385,16 +474,21 @@
   function plotCost() { return 100 * (state.plots.length - 3); }
   function selectCrop(k) { selected = k; render(); }
 
-  function tapPlot(i) {
+  async function tapPlot(i) {
+    if (adBusy) return;
     const p = state.plots[i];
     if (!p) {
-      const c = CROPS[selected];
-      if (state.coins < c.cost) { toast("Not enough " + R); return; }
-      state.coins -= c.cost;
-      state.plots[i] = { c: selected, t: Date.now() };
+      const k = selected;
+      const c = CROPS[k];
+      const ok = await runAds(c.ads);
+      if (!ok) { toast("Cancelled. Nothing planted"); return; }
+      if (state.plots[i]) { toast("That field is already used"); return; }
+      state.plots[i] = { c: k, t: Date.now() };
       haptic();
+      toast("🌱 " + c.n + " planted!");
     } else {
       const c = CROPS[p.c];
+      if (!c) { state.plots[i] = null; save(); render(); return; }
       const left = c.time - (Date.now() - p.t) / 1000;
       if (left > 0) { toast("Not ready yet ⏳"); return; }
       state.coins += c.sell;
@@ -457,15 +551,18 @@
     document.getElementById("crops").innerHTML = Object.keys(CROPS).map(k => {
       const c = CROPS[k];
       return '<div class="crop ' + (k === selected ? "sel" : "") + '" onclick="selectCrop(\'' + k + '\')">' +
-        '<span class="em">' + ic(k) + '</span>' + c.n +
-        '<br><small>' + R + c.cost + ' → ' + c.sell + '</small><br><small>⏱ ' + c.time + 's</small></div>';
+        '<span class="em">' + ic(c.icon) + '</span>' + c.n +
+        '<small class="ad">📺 ' + c.ads + ' ads</small>' +
+        '<small>→ ' + c.sell + ' ' + R + '</small>' +
+        '<small>⏱ ' + c.time + 's</small></div>';
     }).join("");
 
     document.getElementById("grid").innerHTML = state.plots.map((p, i) => {
       if (!p) return '<div class="plot" onclick="tapPlot(' + i + ')"><span class="plus">➕</span></div>';
       const c = CROPS[p.c];
+      if (!c) return '<div class="plot" onclick="tapPlot(' + i + ')"><span class="plus">➕</span></div>';
       const left = Math.ceil(c.time - (Date.now() - p.t) / 1000);
-      if (left <= 0) return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(p.c) + '<small>HARVEST!</small></div>';
+      if (left <= 0) return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(c.icon) + '<small>HARVEST!</small></div>';
       return '<div class="plot" onclick="tapPlot(' + i + ')">' + ic("sprout") + '<small>' + left + 's</small></div>';
     }).join("");
 
@@ -502,4 +599,4 @@
   }, 50);
 </script>
 </body>
- </html>
+     </html>
