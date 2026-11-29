@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -79,23 +80,28 @@
   .badge.ok { background: #66bb6a; }
   .card.dim { opacity: .75; }
 
-  /* ---------- FARM ---------- */
-  .sec { margin: 8px 14px 4px; font-size: 13px; letter-spacing: 2px; font-weight: bold; opacity: .9; }
-  .subsec { margin: 0 14px 10px; font-size: 12px; opacity: .75; letter-spacing: 1px; }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px; }
-  .plot {
-    aspect-ratio: 1 / 1.1; border-radius: 16px; background: #8b5a2b; border: 3px solid #6d4320;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: #fff; text-align: center; padding: 4px;
+  /* ---------- FARM (2 columns x 3 rows, fills the screen) ---------- */
+  #p-farm.on { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 10px; }
+  .sec { margin: 4px 14px 2px; font-size: 13px; letter-spacing: 2px; font-weight: bold; opacity: .9; }
+  .subsec { margin: 0 14px 8px; font-size: 12px; opacity: .75; letter-spacing: 1px; }
+  .grid {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr);
+    gap: 10px; padding: 0 14px;
   }
-  .plot .ic { font-size: 46px; }
-  .plot .nm { margin-top: 4px; font-size: 12px; font-weight: bold; }
-  .plot small { display: block; margin-top: 2px; font-size: 11px; font-weight: bold; }
+  .plot {
+    min-height: 0; border-radius: 20px; background: #8b5a2b; border: 4px solid #6d4320;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: #fff; text-align: center; padding: 6px; overflow: hidden;
+  }
+  .plot .ic { font-size: min(18vw, 12vh); }
+  .plot .nm { margin-top: 4px; font-size: 16px; font-weight: 800; letter-spacing: 1px; }
+  .plot small { display: block; margin-top: 3px; font-size: 13px; font-weight: bold; }
   .plot small.ad { color: #ffcc80; }
-  .plot small .ic { font-size: 12px; }
-  .plot.empty .ic { opacity: .6; }
+  .plot small .ic { font-size: 14px; }
+  .plot.empty .ic { opacity: .7; }
   .plot.ready { background: #43a047; border-color: #2e7d32; animation: pulse 1s infinite; }
-  @keyframes pulse { 50% { transform: scale(.95); } }
+  @keyframes pulse { 50% { transform: scale(.97); } }
   .btn {
     display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none;
     border-radius: 14px; font-size: 15px; font-weight: bold; letter-spacing: 1px; color: #fff;
