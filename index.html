@@ -80,25 +80,20 @@
   .card.dim { opacity: .75; }
 
   /* ---------- FARM ---------- */
-  .sec { margin: 8px 14px 6px; font-size: 13px; letter-spacing: 2px; font-weight: bold; opacity: .9; }
-  .crops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px; }
-  .crop {
-    padding: 8px 2px; text-align: center; border-radius: 14px; font-size: 12px; font-weight: bold;
-    background: rgba(0,0,0,.25); border: 2px solid transparent;
-  }
-  .crop.sel { border-color: #fff176; background: rgba(0,0,0,.4); }
-  .crop .em { font-size: 40px; line-height: 1.1; display: block; }
-  .crop small { display: block; font-weight: normal; opacity: .95; font-size: 11px; margin-top: 1px; }
-  .crop small.ad { color: #ffcc80; font-weight: bold; }
-  .crop small .ic { font-size: 12px; }
+  .sec { margin: 8px 14px 4px; font-size: 13px; letter-spacing: 2px; font-weight: bold; opacity: .9; }
+  .subsec { margin: 0 14px 10px; font-size: 12px; opacity: .75; letter-spacing: 1px; }
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 14px; }
   .plot {
-    aspect-ratio: 1; border-radius: 16px; background: #8b5a2b; border: 3px solid #6d4320;
+    aspect-ratio: 1 / 1.1; border-radius: 16px; background: #8b5a2b; border: 3px solid #6d4320;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 52px; color: #fff; line-height: 1;
+    color: #fff; text-align: center; padding: 4px;
   }
-  .plot small { font-size: 12px; margin-top: 4px; font-weight: bold; }
-  .plot .plus { font-size: 34px; }
+  .plot .ic { font-size: 46px; }
+  .plot .nm { margin-top: 4px; font-size: 12px; font-weight: bold; }
+  .plot small { display: block; margin-top: 2px; font-size: 11px; font-weight: bold; }
+  .plot small.ad { color: #ffcc80; }
+  .plot small .ic { font-size: 12px; }
+  .plot.empty .ic { opacity: .6; }
   .plot.ready { background: #43a047; border-color: #2e7d32; animation: pulse 1s infinite; }
   @keyframes pulse { 50% { transform: scale(.95); } }
   .btn {
@@ -318,11 +313,9 @@
 
   <!-- FARM PAGE -->
   <div class="page" id="p-farm">
-    <div class="sec">CHOOSE A CROP, THEN TAP A FIELD</div>
-    <div class="crops" id="crops"></div>
     <div class="sec">YOUR FIELDS</div>
+    <div class="subsec">TAP A FIELD, WATCH ADS, THEN IT GROWS</div>
     <div class="grid" id="grid"></div>
-    <button class="btn" id="buyPlot"></button>
   </div>
 
   <!-- VIP PAGE -->
@@ -374,6 +367,7 @@
   const R = ic("rice"); // rice = game currency icon
 
   /* ---------- DATA ---------- */
+  // 6 fixed fields, one per crop (in this order). No buying new fields.
   // ads = how many ads to watch to plant. time = seconds to grow. sell = rice earned on harvest.
   const CROPS = {
     rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
@@ -383,17 +377,19 @@
     tomato: { n: "Tomato",      ads: 5, time: 60, sell: 120, icon: "tomato" },
     berry:  { n: "Strawberry",  ads: 6, time: 90, sell: 200, icon: "berry" }
   };
+  const KEYS = Object.keys(CROPS);
   const AD_SECONDS = 5;
   const KEY = "farming_alive_full_v1";
-  const MAX_PLOTS = 12;
-  let state = { coins: 30, lastBonus: "", streak: 0, plots: [null, null, null, null] };
+  let state = { coins: 30, lastBonus: "", streak: 0, plots: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && typeof s.coins === "number" && s.plots) state = s;
+    if (s && typeof s.coins === "number") state = s;
   } catch (e) {}
   if (typeof state.streak !== "number") state.streak = 0;
   if (!state.lastBonus) state.lastBonus = "";
-  let selected = "rice";
+  // normalize fields: exactly 6, field i only keeps crop KEYS[i]
+  const oldPlots = Array.isArray(state.plots) ? state.plots : [];
+  state.plots = KEYS.map((k, i) => (oldPlots[i] && oldPlots[i].c === k) ? oldPlots[i] : null);
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function toast(m) {
@@ -471,24 +467,19 @@
   document.getElementById("claimBtn").onclick = claimBonus;
 
   /* ---------- FARM ---------- */
-  function plotCost() { return 100 * (state.plots.length - 3); }
-  function selectCrop(k) { selected = k; render(); }
-
   async function tapPlot(i) {
     if (adBusy) return;
+    const k = KEYS[i];
+    const c = CROPS[k];
     const p = state.plots[i];
     if (!p) {
-      const k = selected;
-      const c = CROPS[k];
       const ok = await runAds(c.ads);
       if (!ok) { toast("Cancelled. Nothing planted"); return; }
-      if (state.plots[i]) { toast("That field is already used"); return; }
+      if (state.plots[i]) { toast("Already planted"); return; }
       state.plots[i] = { c: k, t: Date.now() };
       haptic();
       toast("🌱 " + c.n + " planted!");
     } else {
-      const c = CROPS[p.c];
-      if (!c) { state.plots[i] = null; save(); render(); return; }
       const left = c.time - (Date.now() - p.t) / 1000;
       if (left > 0) { toast("Not ready yet ⏳"); return; }
       state.coins += c.sell;
@@ -498,16 +489,6 @@
     }
     save(); render();
   }
-
-  function buyPlot() {
-    if (state.plots.length >= MAX_PLOTS) return;
-    const cost = plotCost();
-    if (state.coins < cost) { toast("Not enough " + R); return; }
-    state.coins -= cost;
-    state.plots.push(null);
-    haptic(); save(); render();
-  }
-  document.getElementById("buyPlot").onclick = buyPlot;
 
   /* ---------- RENDER ---------- */
   function isOn(p) { return document.getElementById("p-" + p).classList.contains("on"); }
@@ -548,27 +529,23 @@
 
     if (!isOn("farm")) return;
 
-    document.getElementById("crops").innerHTML = Object.keys(CROPS).map(k => {
+    document.getElementById("grid").innerHTML = KEYS.map((k, i) => {
       const c = CROPS[k];
-      return '<div class="crop ' + (k === selected ? "sel" : "") + '" onclick="selectCrop(\'' + k + '\')">' +
-        '<span class="em">' + ic(c.icon) + '</span>' + c.n +
-        '<small class="ad">📺 ' + c.ads + ' ads</small>' +
-        '<small>→ ' + c.sell + ' ' + R + '</small>' +
-        '<small>⏱ ' + c.time + 's</small></div>';
-    }).join("");
-
-    document.getElementById("grid").innerHTML = state.plots.map((p, i) => {
-      if (!p) return '<div class="plot" onclick="tapPlot(' + i + ')"><span class="plus">➕</span></div>';
-      const c = CROPS[p.c];
-      if (!c) return '<div class="plot" onclick="tapPlot(' + i + ')"><span class="plus">➕</span></div>';
+      const p = state.plots[i];
+      if (!p) {
+        return '<div class="plot empty" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
+          '<div class="nm">' + c.n + '</div>' +
+          '<small class="ad">📺 ' + c.ads + ' ads</small>' +
+          '<small>' + c.sell + ' ' + R + '</small></div>';
+      }
       const left = Math.ceil(c.time - (Date.now() - p.t) / 1000);
-      if (left <= 0) return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(c.icon) + '<small>HARVEST!</small></div>';
-      return '<div class="plot" onclick="tapPlot(' + i + ')">' + ic("sprout") + '<small>' + left + 's</small></div>';
+      if (left <= 0) {
+        return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
+          '<div class="nm">' + c.n + '</div><small>HARVEST!</small></div>';
+      }
+      return '<div class="plot" onclick="tapPlot(' + i + ')">' + ic("sprout") +
+        '<div class="nm">' + c.n + '</div><small>⏱ ' + left + 's</small></div>';
     }).join("");
-
-    const bp = document.getElementById("buyPlot");
-    if (state.plots.length >= MAX_PLOTS) bp.style.display = "none";
-    else { bp.style.display = "block"; bp.innerHTML = "➕ BUY NEW FIELD (" + R + " " + plotCost() + ")"; }
   }
 
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
@@ -599,4 +576,4 @@
   }, 50);
 </script>
 </body>
-     </html>
+ </html>
