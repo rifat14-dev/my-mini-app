@@ -155,13 +155,13 @@
     background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.25);
   }
   .day .dn { font-size: 11px; font-weight: bold; letter-spacing: 1px; opacity: .9; }
-  .day .dg { font-size: 34px; line-height: 1.2; }
-  .day .dr { font-size: 14px; font-weight: 800; }
-  .day .dr .ic { font-size: 16px; }
+  .day .dg { display: none; }
+  .day .dr { margin-top: 6px; font-size: 17px; font-weight: 800; }
+  .day .dr .ic { display: block; margin: 0 auto 4px; font-size: 54px; }
   .day.done { background: rgba(67,160,71,.55); border-color: #a5d6a7; }
   .day.today { border-color: #fff176; background: rgba(255,193,7,.35); animation: pulse 1s infinite; }
-  .day.big { grid-column: span 3; display: flex; align-items: center; justify-content: center; gap: 14px; }
-  .day.big .dg { font-size: 42px; }
+  .day.big { grid-column: span 3; display: flex; align-items: center; justify-content: center; }
+  .day.big .dr .ic { font-size: 64px; }
   .tick { position: absolute; top: 4px; right: 6px; font-size: 14px; }
 
   /* ---------- SOON PAGE ---------- */
@@ -535,13 +535,13 @@
         if (d === 7) cls += " big";
         const tick = d <= cur ? '<span class="tick">✅</span>' : "";
         if (d === 7) {
-          return '<div class="' + cls + '">' + tick + '<div class="dg">🎁</div><div><div class="dn">DAY 7</div><div class="dr">' + R + ' ' + r + '</div></div></div>';
+          return '<div class="' + cls + '">' + tick + '<div><div class="dn">DAY 7</div><div class="dr">' + R + ' ' + r + '</div></div></div>';
         }
-        return '<div class="' + cls + '">' + tick + '<div class="dn">DAY ' + d + '</div><div class="dg">🎁</div><div class="dr">' + R + ' ' + r + '</div></div>';
+        return '<div class="' + cls + '">' + tick + '<div class="dn">DAY ' + d + '</div><div class="dr">' + R + ' ' + r + '</div></div>';
       }).join("");
       const b = document.getElementById("claimBtn");
       if (done) { b.innerText = "✅ CLAIMED TODAY"; b.classList.add("off"); }
-      else { b.innerHTML = "🎁 CLAIM DAY " + nextDay + " (+" + DAY_REWARD[nextDay - 1] + " " + R + ")"; b.classList.remove("off"); }
+      else { b.innerHTML = "CLAIM DAY " + nextDay + " (+" + DAY_REWARD[nextDay - 1] + " " + R + ")"; b.classList.remove("off"); }
     }
 
     if (!isOn("farm")) return;
