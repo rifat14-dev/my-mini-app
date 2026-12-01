@@ -96,7 +96,6 @@
   .plot .ic { font-size: min(18vw, 12vh); }
   .plot .nm { margin-top: 4px; font-size: 16px; font-weight: 800; letter-spacing: 1px; }
   .plot small { display: block; margin-top: 3px; font-size: 13px; font-weight: bold; }
-  .plot small.ad { color: #ffcc80; }
   .plot small .ic { font-size: 14px; }
   .plot.empty .ic { opacity: .7; }
   .plot.ready { background: #43a047; border-color: #2e7d32; animation: pulse 1s infinite; }
@@ -113,7 +112,7 @@
   .plot { pointer-events: none; }
   .plot::after { pointer-events: auto; cursor: pointer; }
   .plot.growing::after { display: none; }
-  .plot.ready::after { content: "CLAIM"; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
+  .plot.ready::after { content: "CLAIM " attr(data-n); padding-left: 8px; padding-right: 8px; align-self: stretch; margin-left: 10px; margin-right: 10px; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
 
   .btn {
     display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none;
@@ -426,17 +425,15 @@
 
   function cancelAds() { adCancel = true; }
 
-  async function runAds(n) {
+  async function runAds(num, total) {
     adBusy = true; adCancel = false;
     const el = document.getElementById("ad");
     el.classList.add("on");
-    for (let i = 1; i <= n; i++) {
-      document.getElementById("adCount").innerText = "AD " + i + " / " + n;
-      for (let s = AD_SECONDS; s > 0; s--) {
-        document.getElementById("adSec").innerText = s;
-        await sleep(1000);
-        if (adCancel) { el.classList.remove("on"); adBusy = false; return false; }
-      }
+    document.getElementById("adCount").innerText = "AD " + num + " / " + total;
+    for (let s = AD_SECONDS; s > 0; s--) {
+      document.getElementById("adSec").innerText = s;
+      await sleep(1000);
+      if (adCancel) { el.classList.remove("on"); adBusy = false; return false; }
     }
     el.classList.remove("on");
     adBusy = false;
@@ -491,12 +488,14 @@
       haptic();
       toast("🌱 " + c.n + " planted!");
     } else {
-      // CLAIM: watch ads, then get the reward
+      // CLAIM: one ad per tap (p.w = ads watched); reward after the last one
       const left = c.time - (Date.now() - p.t) / 1000;
       if (left > 0) { toast("Not ready yet ⏳"); return; }
-      const ok = await runAds(c.ads);
-      if (!ok) { toast("Cancelled. Not claimed"); return; }
+      const ok = await runAds((p.w || 0) + 1, c.ads);
+      if (!ok) { toast("Ad cancelled"); return; }
       if (state.plots[i] !== p) return;
+      p.w = (p.w || 0) + 1;
+      if (p.w < c.ads) { save(); render(); haptic(); toast("Ad " + p.w + "/" + c.ads + " done ✅"); return; }
       state.coins += c.sell;
       state.plots[i] = null;
       toast("+" + c.sell + " " + R);
@@ -546,9 +545,8 @@
       }
       const left = Math.ceil(c.time - (Date.now() - p.t) / 1000);
       if (left <= 0) {
-        return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
+        return '<div class="plot ready" data-n="' + (p.w || 0) + '/' + c.ads + '" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
           '<div class="nm">' + c.n + '</div>' +
-          '<small class="ad">📺 ' + c.ads + ' ads</small>' +
           '<small>' + c.sell + ' ' + R + '</small></div>';
       }
       return '<div class="plot growing" onclick="tapPlot(' + i + ')">' + ic("sprout") +
@@ -584,4 +582,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+ </html>
