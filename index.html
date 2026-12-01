@@ -145,22 +145,26 @@
   }
 
   /* ---------- DAILY BONUS (on home) ---------- */
-  .dhead { text-align: center; padding: 8px 14px 6px; }
-  .dhead .dt { font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #fff176; }
-  .dhead .ds { margin-top: 2px; font-size: 10px; opacity: .85; }
-  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 14px; }
-  .day {
-    position: relative; border-radius: 12px; padding: 5px 2px; text-align: center;
-    background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.25);
+  .daily {
+    margin: 12px 14px 0; padding: 12px; border-radius: 18px;
+    background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45);
   }
-  .day .dn { font-size: 9px; font-weight: bold; opacity: .9; }
-  .day .dr { font-size: 12px; font-weight: 800; }
-  .day .dr .ic { display: block; margin: 1px auto; font-size: 28px; }
-  .day.done { background: rgba(67,160,71,.55); border-color: #a5d6a7; }
-  .day.today { border-color: #fff176; background: rgba(255,193,7,.35); animation: pulse 1s infinite; }
-  .day.big { grid-column: span 2; }
-  .tick { position: absolute; top: 1px; right: 2px; font-size: 10px; }
-  #claimBtn { margin-top: 10px; padding: 9px; font-size: 13px; }
+  .dhead { display: flex; justify-content: space-between; align-items: center; }
+  .dhead .dt { font-size: 15px; font-weight: 900; letter-spacing: 1px; color: #fff176; }
+  .dstreak { font-size: 11px; font-weight: bold; padding: 4px 10px; border-radius: 12px; background: #ff7043; }
+  .ds { margin-top: 4px; font-size: 11px; opacity: .8; }
+  .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 10px; }
+  .day {
+    min-width: 0; border-radius: 10px; padding: 6px 0; text-align: center;
+    background: rgba(255,255,255,.12); border: 2px solid transparent;
+  }
+  .day .dn { font-size: 9px; font-weight: bold; opacity: .85; }
+  .day .di { height: 24px; margin: 3px 0; font-size: 22px; line-height: 24px; }
+  .day .dr { font-size: 11px; font-weight: 800; }
+  .day.done { background: rgba(67,160,71,.6); }
+  .day.today { border-color: #fff176; background: rgba(255,193,7,.38); animation: pulse 1s infinite; }
+  .day.big { background-image: linear-gradient(rgba(255,112,67,.45), rgba(255,112,67,.15)); }
+  #claimBtn { width: 100%; margin: 12px 0 0; padding: 12px; font-size: 14px; }
 
   /* ---------- SOON PAGE ---------- */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
@@ -320,12 +324,15 @@
         <span class="em">🏆</span><div class="t">RANKING</div><div class="d">Top farmers</div>
       </div>
     </div>
-    <div class="dhead">
-      <div class="dt">DAILY BONUS</div>
+    <div class="daily">
+      <div class="dhead">
+        <div class="dt">🎁 DAILY BONUS</div>
+        <div class="dstreak" id="dStreak"></div>
+      </div>
       <div class="ds" id="dStatus"></div>
+      <div class="days" id="days"></div>
+      <button class="btn" id="claimBtn"></button>
     </div>
-    <div class="days" id="days"></div>
-    <button class="btn" id="claimBtn"></button>
   </div>
 
   <!-- FARM PAGE -->
@@ -512,14 +519,15 @@
       document.getElementById("dStatus").innerText = done
         ? "Claimed! Come back tomorrow for Day " + (state.streak >= 7 ? 1 : state.streak + 1)
         : "Login every day. Miss a day and it restarts from Day 1.";
+      document.getElementById("dStreak").innerText = "🔥 " + cur + " / 7";
       document.getElementById("days").innerHTML = DAY_REWARD.map((r, i) => {
         const d = i + 1;
         let cls = "day";
         if (d <= cur) cls += " done";
         else if (!done && d === cur + 1) cls += " today";
         if (d === 7) cls += " big";
-        const tick = d <= cur ? '<span class="tick">✅</span>' : "";
-        return '<div class="' + cls + '">' + tick + '<div class="dn">DAY ' + d + '</div><div class="dr">' + R + ' ' + r + '</div></div>';
+        const icon = d <= cur ? "✅" : (d === 7 ? "🎁" : R);
+        return '<div class="' + cls + '"><div class="dn">DAY ' + d + '</div><div class="di">' + icon + '</div><div class="dr">' + r + '</div></div>';
       }).join("");
       const b = document.getElementById("claimBtn");
       if (done) { b.innerText = "✅ CLAIMED TODAY"; b.classList.add("off"); }
@@ -576,4 +584,4 @@
   }, 50);
 </script>
 </body>
-                                                                                           </html>
+       </html>
