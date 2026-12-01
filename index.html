@@ -110,6 +110,8 @@
   }
   .plot .nm, .plot small { flex-shrink: 0; }
   .plot > .ic { font-size: min(18vw, 8vh); }
+  .plot { pointer-events: none; }
+  .plot::after { pointer-events: auto; cursor: pointer; }
 
   .btn {
     display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none;
@@ -329,7 +331,7 @@
   <!-- FARM PAGE -->
   <div class="page" id="p-farm">
     <div class="sec">YOUR FIELDS</div>
-    <div class="subsec">TAP A FIELD, WATCH ADS, THEN IT GROWS</div>
+    <div class="subsec">TAP ENTER, WATCH ADS, THEN IT GROWS</div>
     <div class="grid" id="grid"></div>
   </div>
 
@@ -591,4 +593,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+ </html>
