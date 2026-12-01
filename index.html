@@ -55,29 +55,29 @@
   .page.on { display: block; }
 
   /* ---------- HOME ---------- */
-  .banner { text-align: center; padding: 8px 16px 14px; }
+  .banner { text-align: center; padding: 0 16px 8px; }
   .banner .big {
-    font-size: 34px; font-weight: 900; letter-spacing: 2px; color: #fff176;
+    font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #fff176;
     text-shadow: 0 3px 0 #33691e, 0 6px 10px rgba(0,0,0,.35);
   }
-  .banner .sub { margin-top: 6px; font-size: 14px; letter-spacing: 2px; opacity: .95; }
-  .hero { font-size: 90px; line-height: 1; animation: sway 2.5s ease-in-out infinite; display: inline-block; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 6px 14px; }
+  .banner .sub { margin-top: 4px; font-size: 12px; letter-spacing: 2px; opacity: .95; }
+  .hero { font-size: 44px; line-height: 1; animation: sway 2.5s ease-in-out infinite; display: inline-block; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 14px; }
   .card {
-    position: relative; border-radius: 20px; padding: 18px 10px; text-align: center;
+    position: relative; border-radius: 16px; padding: 8px 10px; text-align: center;
     background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.35);
     box-shadow: 0 6px 14px rgba(0,0,0,.18); backdrop-filter: blur(6px); transition: transform .1s;
   }
   .card:active { transform: scale(.96); }
-  .card .em { font-size: 44px; line-height: 1.1; display: block; }
-  .card .t { margin-top: 8px; font-weight: 800; font-size: 16px; letter-spacing: 1px; }
+  .card .em { font-size: 32px; line-height: 1.1; display: block; }
+  .card .t { margin-top: 2px; font-weight: 800; font-size: 15px; letter-spacing: 1px; }
   .card .d { margin-top: 2px; font-size: 11px; opacity: .85; }
   .badge {
     position: absolute; top: 8px; right: 8px; background: #ff7043; color: #fff;
     font-size: 10px; font-weight: bold; padding: 3px 7px; border-radius: 10px;
   }
-  .badge.ok { background: #66bb6a; }
   .card.dim { opacity: .75; }
+  .card.wide { grid-column: span 2; }
 
   /* ---------- FARM (2 columns x 3 rows, fills the screen) ---------- */
   #p-farm.on { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 10px; }
@@ -144,26 +144,23 @@
     background: transparent; color: #fff; font-size: 13px;
   }
 
-  /* ---------- DAILY ---------- */
-  .dhead { text-align: center; padding: 6px 14px 12px; }
-  .dhead .dt {
-    font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #fff176;
-    text-shadow: 0 3px 0 #33691e, 0 6px 10px rgba(0,0,0,.35);
-  }
-  .dhead .ds { margin-top: 6px; font-size: 13px; opacity: .95; letter-spacing: 1px; }
-  .days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 0 14px; }
+  /* ---------- DAILY BONUS (on home) ---------- */
+  .dhead { text-align: center; padding: 8px 14px 6px; }
+  .dhead .dt { font-size: 16px; font-weight: 900; letter-spacing: 2px; color: #fff176; }
+  .dhead .ds { margin-top: 2px; font-size: 10px; opacity: .85; }
+  .days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 14px; }
   .day {
-    position: relative; border-radius: 16px; padding: 10px 4px; text-align: center;
+    position: relative; border-radius: 12px; padding: 5px 2px; text-align: center;
     background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.25);
   }
-  .day .dn { font-size: 11px; font-weight: bold; letter-spacing: 1px; opacity: .9; }
-  .day .dr { margin-top: 6px; font-size: 17px; font-weight: 800; }
-  .day .dr .ic { display: block; margin: 0 auto 4px; font-size: 54px; }
+  .day .dn { font-size: 9px; font-weight: bold; opacity: .9; }
+  .day .dr { font-size: 12px; font-weight: 800; }
+  .day .dr .ic { display: block; margin: 1px auto; font-size: 28px; }
   .day.done { background: rgba(67,160,71,.55); border-color: #a5d6a7; }
   .day.today { border-color: #fff176; background: rgba(255,193,7,.35); animation: pulse 1s infinite; }
-  .day.big { grid-column: span 3; display: flex; align-items: center; justify-content: center; }
-  .day.big .dr .ic { font-size: 64px; }
-  .tick { position: absolute; top: 4px; right: 6px; font-size: 14px; }
+  .day.big { grid-column: span 2; }
+  .tick { position: absolute; top: 1px; right: 2px; font-size: 10px; }
+  #claimBtn { margin-top: 10px; padding: 9px; font-size: 13px; }
 
   /* ---------- SOON PAGE ---------- */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
@@ -318,15 +315,17 @@
       <div class="card" onclick="go('vip')">
         <span class="em">👑</span><div class="t">VIP</div><div class="d">Exclusive perks</div>
       </div>
-      <div class="card" id="bonusCard" onclick="go('daily')">
-        <span class="badge" id="bonusBadge">+100</span>
-        <span class="em">🎁</span><div class="t">DAILY BONUS</div><div class="d" id="bonusDesc">Login every day</div>
-      </div>
-      <div class="card dim" onclick="go('ranking')">
+      <div class="card dim wide" onclick="go('ranking')">
         <span class="badge">SOON</span>
         <span class="em">🏆</span><div class="t">RANKING</div><div class="d">Top farmers</div>
       </div>
     </div>
+    <div class="dhead">
+      <div class="dt">DAILY BONUS</div>
+      <div class="ds" id="dStatus"></div>
+    </div>
+    <div class="days" id="days"></div>
+    <button class="btn" id="claimBtn"></button>
   </div>
 
   <!-- FARM PAGE -->
@@ -339,16 +338,6 @@
   <!-- VIP PAGE -->
   <div class="page" id="p-vip">
     <div class="soonbox">👑 VIP<div>Coming soon</div></div>
-  </div>
-
-  <!-- DAILY PAGE -->
-  <div class="page" id="p-daily">
-    <div class="dhead">
-      <div class="dt">🎁 DAILY BONUS</div>
-      <div class="ds" id="dStatus"></div>
-    </div>
-    <div class="days" id="days"></div>
-    <button class="btn" id="claimBtn"></button>
   </div>
 
   <!-- RANKING PAGE -->
@@ -365,7 +354,6 @@
     <div id="n-home" class="on" onclick="go('home')"><span>🏠</span>HOME</div>
     <div id="n-farm" onclick="go('farm')"><span><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span>FARM</div>
     <div id="n-vip" onclick="go('vip')"><span>👑</span>VIP</div>
-    <div id="n-daily" onclick="go('daily')"><span>🎁</span>DAILY</div>
     <div id="n-ranking" onclick="go('ranking')"><span>🏆</span>RANKING</div>
     <div id="n-profile" onclick="go('profile')"><span>👤</span>PROFILE</div>
   </div>
@@ -449,7 +437,7 @@
   }
 
   /* ---------- NAVIGATION ---------- */
-  const PAGES = ["home", "farm", "vip", "daily", "ranking", "profile"];
+  const PAGES = ["home", "farm", "vip", "ranking", "profile"];
   function go(name) {
     PAGES.forEach(p => {
       document.getElementById("p-" + p).classList.toggle("on", p === name);
@@ -520,13 +508,7 @@
     const cur = chain();
     const nextDay = Math.min(7, cur + 1);
 
-    const badge = document.getElementById("bonusBadge");
-    document.getElementById("bonusDesc").innerText = done ? "Come back tomorrow" : "Day " + nextDay + " reward ready";
-    badge.innerText = done ? "CLAIMED" : "+" + DAY_REWARD[nextDay - 1];
-    badge.className = "badge" + (done ? " ok" : "");
-    document.getElementById("bonusCard").classList.toggle("dim", done);
-
-    if (isOn("daily")) {
+    if (isOn("home")) {
       document.getElementById("dStatus").innerText = done
         ? "Claimed! Come back tomorrow for Day " + (state.streak >= 7 ? 1 : state.streak + 1)
         : "Login every day. Miss a day and it restarts from Day 1.";
@@ -537,9 +519,6 @@
         else if (!done && d === cur + 1) cls += " today";
         if (d === 7) cls += " big";
         const tick = d <= cur ? '<span class="tick">✅</span>' : "";
-        if (d === 7) {
-          return '<div class="' + cls + '">' + tick + '<div><div class="dn">DAY 7</div><div class="dr">' + R + ' ' + r + '</div></div></div>';
-        }
         return '<div class="' + cls + '">' + tick + '<div class="dn">DAY ' + d + '</div><div class="dr">' + R + ' ' + r + '</div></div>';
       }).join("");
       const b = document.getElementById("claimBtn");
@@ -597,4 +576,4 @@
   }, 50);
 </script>
 </body>
-</html>
+                                                                                           </html>
