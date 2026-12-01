@@ -112,6 +112,8 @@
   .plot > .ic { font-size: min(18vw, 8vh); }
   .plot { pointer-events: none; }
   .plot::after { pointer-events: auto; cursor: pointer; }
+  .plot.growing::after { display: none; }
+  .plot.ready::after { content: "CLAIM"; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
 
   .btn {
     display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none;
@@ -155,7 +157,6 @@
     background: rgba(0,0,0,.28); border: 2px solid rgba(255,255,255,.25);
   }
   .day .dn { font-size: 11px; font-weight: bold; letter-spacing: 1px; opacity: .9; }
-  .day .dg { display: none; }
   .day .dr { margin-top: 6px; font-size: 17px; font-weight: 800; }
   .day .dr .ic { display: block; margin: 0 auto 4px; font-size: 54px; }
   .day.done { background: rgba(67,160,71,.55); border-color: #a5d6a7; }
@@ -331,7 +332,7 @@
   <!-- FARM PAGE -->
   <div class="page" id="p-farm">
     <div class="sec">YOUR FIELDS</div>
-    <div class="subsec">TAP ENTER, WATCH ADS, THEN IT GROWS</div>
+    <div class="subsec">TAP ENTER, WAIT, THEN CLAIM</div>
     <div class="grid" id="grid"></div>
   </div>
 
@@ -385,7 +386,7 @@
 
   /* ---------- DATA ---------- */
   // 6 fixed fields, one per crop (in this order). No buying new fields.
-  // ads = how many ads to watch to plant. time = seconds to grow. sell = rice earned on harvest.
+  // ads = how many ads to watch to claim. time = seconds to grow. sell = rice earned on claim.
   const CROPS = {
     rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
     corn:   { n: "Corn",        ads: 2, time: 20, sell: 30,  icon: "corn" },
@@ -478,7 +479,7 @@
     state.streak = day;
     state.lastBonus = today();
     save(); haptic();
-    toast("🎁 Day " + day + ": +" + reward + " " + R);
+    toast("Day " + day + ": +" + reward + " " + R);
     render();
   }
   document.getElementById("claimBtn").onclick = claimBonus;
@@ -490,15 +491,17 @@
     const c = CROPS[k];
     const p = state.plots[i];
     if (!p) {
-      const ok = await runAds(c.ads);
-      if (!ok) { toast("Cancelled. Nothing planted"); return; }
-      if (state.plots[i]) { toast("Already planted"); return; }
+      // ENTER: start growing, no ads
       state.plots[i] = { c: k, t: Date.now() };
       haptic();
       toast("🌱 " + c.n + " planted!");
     } else {
+      // CLAIM: watch ads, then get the reward
       const left = c.time - (Date.now() - p.t) / 1000;
       if (left > 0) { toast("Not ready yet ⏳"); return; }
+      const ok = await runAds(c.ads);
+      if (!ok) { toast("Cancelled. Not claimed"); return; }
+      if (state.plots[i] !== p) return;
       state.coins += c.sell;
       state.plots[i] = null;
       toast("+" + c.sell + " " + R);
@@ -552,15 +555,16 @@
       if (!p) {
         return '<div class="plot empty" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
           '<div class="nm">' + c.n + '</div>' +
-          '<small class="ad">📺 ' + c.ads + ' ads</small>' +
           '<small>' + c.sell + ' ' + R + '</small></div>';
       }
       const left = Math.ceil(c.time - (Date.now() - p.t) / 1000);
       if (left <= 0) {
         return '<div class="plot ready" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
-          '<div class="nm">' + c.n + '</div><small>HARVEST!</small></div>';
+          '<div class="nm">' + c.n + '</div>' +
+          '<small class="ad">📺 ' + c.ads + ' ads</small>' +
+          '<small>' + c.sell + ' ' + R + '</small></div>';
       }
-      return '<div class="plot" onclick="tapPlot(' + i + ')">' + ic("sprout") +
+      return '<div class="plot growing" onclick="tapPlot(' + i + ')">' + ic("sprout") +
         '<div class="nm">' + c.n + '</div><small>⏱ ' + left + 's</small></div>';
     }).join("");
   }
