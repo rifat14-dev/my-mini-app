@@ -165,6 +165,23 @@
   .day.big { background-image: linear-gradient(rgba(255,112,67,.45), rgba(255,112,67,.15)); }
   #claimBtn { width: 100%; margin: 12px 0 0; padding: 12px; font-size: 14px; }
 
+  /* ---------- PROFILE ---------- */
+  .prof { text-align: center; padding: 28px 20px; }
+  .avatar {
+    width: 110px; height: 110px; border-radius: 50%; margin: 0 auto; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ef6c00, #fff176); border: 4px solid #fff176;
+    box-shadow: 0 6px 16px rgba(0,0,0,.35); font-size: 44px; font-weight: 900; color: #3b1a0a;
+  }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .pname { margin-top: 14px; font-size: 22px; font-weight: 900; word-break: break-word; }
+  .puser { margin-top: 2px; font-size: 13px; opacity: .75; }
+  .pbox { margin: 22px 0 0; border-radius: 16px; background: rgba(0,0,0,.28); text-align: left; }
+  .prow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 16px; font-size: 14px; }
+  .prow + .prow { border-top: 1px solid rgba(255,255,255,.12); }
+  .prow span:first-child { opacity: .75; }
+  .prow b { word-break: break-all; text-align: right; }
+
   /* ---------- SOON PAGE ---------- */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
   .soonbox div { margin-top: 10px; font-size: 13px; font-weight: normal; opacity: .85; }
@@ -353,7 +370,16 @@
 
   <!-- PROFILE PAGE -->
   <div class="page" id="p-profile">
-    <div class="soonbox">👤 PROFILE<div>Coming next</div></div>
+    <div class="prof">
+      <div class="avatar" id="pAvatar">👤</div>
+      <div class="pname" id="pName">Farmer</div>
+      <div class="puser" id="pUser"></div>
+      <div class="pbox">
+        <div class="prow"><span>User ID</span><b id="pId">-</b></div>
+        <div class="prow"><span>Rice</span><b id="pCoins">0</b></div>
+        <div class="prow"><span>Daily streak</span><b id="pStreak">0 / 7</b></div>
+      </div>
+    </div>
   </div>
 
   <div class="nav">
@@ -509,6 +535,8 @@
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
+    document.getElementById("pCoins").innerText = state.coins;
+    document.getElementById("pStreak").innerText = chain() + " / 7";
 
     const done = claimedToday();
     const cur = chain();
@@ -555,7 +583,20 @@
   }
 
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-  if (user) document.getElementById("uname").innerText = user.first_name;
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  if (user) {
+    const full = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Farmer";
+    document.getElementById("uname").innerText = user.first_name || full;
+    document.getElementById("pName").innerText = full;
+    document.getElementById("pId").innerText = user.id;
+    if (user.username) document.getElementById("pUser").innerText = "@" + user.username;
+    const av = document.getElementById("pAvatar");
+    const initial = esc((full[0] || "F").toUpperCase());
+    if (user.photo_url) {
+      av.innerHTML = '<img src="' + esc(user.photo_url) + '" alt="" referrerpolicy="no-referrer">';
+      av.firstChild.onerror = () => { av.innerHTML = initial; };
+    } else av.innerHTML = initial;
+  }
   render();
   setInterval(render, 1000);
 
@@ -582,4 +623,4 @@
   }, 50);
 </script>
 </body>
- </html>
+                                                 </html>
