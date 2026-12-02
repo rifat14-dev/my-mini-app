@@ -62,7 +62,7 @@
   }
   .banner .sub { margin-top: 4px; font-size: 12px; letter-spacing: 2px; opacity: .95; }
   .hero { font-size: 44px; line-height: 1; animation: sway 2.5s ease-in-out infinite; display: inline-block; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 14px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px 2px; }
   .card {
     position: relative; border-radius: 16px; padding: 8px 10px; text-align: center;
     background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.35);
@@ -328,6 +328,15 @@
       <div class="big">FARMING ALIVE</div>
       <div class="sub">WHAT WILL YOU GROW TODAY?</div>
     </div>
+    <div class="daily">
+      <div class="dhead">
+        <div class="dt">🎁 DAILY BONUS</div>
+        <div class="dstreak" id="dStreak"></div>
+      </div>
+      <div class="ds" id="dStatus"></div>
+      <div class="days" id="days"></div>
+      <button class="btn" id="claimBtn"></button>
+    </div>
     <div class="cards">
       <div class="card" onclick="go('farm')">
         <span class="em"><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span><div class="t">FARM</div><div class="d">Plant &amp; harvest crops</div>
@@ -339,15 +348,6 @@
         <span class="badge">SOON</span>
         <span class="em">🏆</span><div class="t">RANKING</div><div class="d">Top farmers</div>
       </div>
-    </div>
-    <div class="daily">
-      <div class="dhead">
-        <div class="dt">🎁 DAILY BONUS</div>
-        <div class="dstreak" id="dStreak"></div>
-      </div>
-      <div class="ds" id="dStatus"></div>
-      <div class="days" id="days"></div>
-      <button class="btn" id="claimBtn"></button>
     </div>
   </div>
 
@@ -623,4 +623,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+                                 </html>
