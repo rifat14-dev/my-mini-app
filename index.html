@@ -62,7 +62,7 @@
   }
   .banner .sub { margin-top: 4px; font-size: 12px; letter-spacing: 2px; opacity: .95; }
   .hero { font-size: 44px; line-height: 1; animation: sway 2.5s ease-in-out infinite; display: inline-block; }
-  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px 14px 2px; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 14px; margin-top: 14px; }
   .card {
     position: relative; border-radius: 16px; padding: 8px 10px; text-align: center;
     background: rgba(255,255,255,.2); border: 2px solid rgba(255,255,255,.35);
@@ -145,7 +145,7 @@
 
   /* ---------- DAILY BONUS (on home) ---------- */
   .daily {
-    margin: 12px 14px 0; padding: 12px; border-radius: 18px;
+    margin: 4px 14px 0; padding: 12px; border-radius: 18px;
     background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45);
   }
   .dhead { display: flex; justify-content: space-between; align-items: center; }
@@ -328,6 +328,8 @@
       <div class="big">FARMING ALIVE</div>
       <div class="sub">WHAT WILL YOU GROW TODAY?</div>
     </div>
+
+    <!-- DAILY BONUS (now on top) -->
     <div class="daily">
       <div class="dhead">
         <div class="dt">🎁 DAILY BONUS</div>
@@ -337,6 +339,8 @@
       <div class="days" id="days"></div>
       <button class="btn" id="claimBtn"></button>
     </div>
+
+    <!-- 3 OPTIONS (now below) -->
     <div class="cards">
       <div class="card" onclick="go('farm')">
         <span class="em"><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span><div class="t">FARM</div><div class="d">Plant &amp; harvest crops</div>
@@ -623,4 +627,4 @@
   }, 50);
 </script>
 </body>
-                                 </html>
+ </html>
