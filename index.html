@@ -72,11 +72,6 @@
   .card .em { font-size: 32px; line-height: 1.1; display: block; }
   .card .t { margin-top: 2px; font-weight: 800; font-size: 15px; letter-spacing: 1px; }
   .card .d { margin-top: 2px; font-size: 11px; opacity: .85; }
-  .badge {
-    position: absolute; top: 8px; right: 8px; background: #ff7043; color: #fff;
-    font-size: 10px; font-weight: bold; padding: 3px 7px; border-radius: 10px;
-  }
-  .card.dim { opacity: .75; }
   .card.wide { grid-column: span 2; }
 
   /* ---------- FARM (2 columns x 3 rows, fills the screen) ---------- */
@@ -164,6 +159,38 @@
   .day.today { border-color: #fff176; background: rgba(255,193,7,.38); animation: pulse 1s infinite; }
   .day.big { background-image: linear-gradient(rgba(255,112,67,.45), rgba(255,112,67,.15)); }
   #claimBtn { width: 100%; margin: 12px 0 0; padding: 12px; font-size: 14px; }
+
+  /* ---------- RANKING (one-time rank rewards) ---------- */
+  .rk { padding: 6px 14px 14px; }
+  .rkcard {
+    border-radius: 18px; padding: 16px; text-align: center;
+    background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45);
+  }
+  .rkrank { font-size: 24px; font-weight: 900; letter-spacing: 1px; color: #fff176; }
+  .rknext { margin-top: 4px; font-size: 12px; opacity: .85; }
+  .rkbar { margin-top: 14px; height: 18px; border-radius: 12px; background: rgba(0,0,0,.4); overflow: hidden; }
+  .rkfill {
+    height: 100%; width: 0%; border-radius: 12px; transition: width .3s;
+    background: repeating-linear-gradient(45deg, #76ff03 0 12px, #c6ff00 12px 24px);
+  }
+  .rknum { margin-top: 8px; font-size: 13px; font-weight: bold; }
+  .rknote { margin-top: 6px; font-size: 11px; opacity: .7; }
+  .tier {
+    display: flex; align-items: center; gap: 10px; margin-top: 8px;
+    padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.12);
+  }
+  .tier.done { background: rgba(67,160,71,.45); }
+  .tier.lock { opacity: .6; }
+  .tier .te { font-size: 26px; line-height: 1; }
+  .tier .ti { flex: 1; min-width: 0; }
+  .tier .tn { font-size: 14px; font-weight: 800; letter-spacing: 1px; }
+  .tier .tr { margin-top: 2px; font-size: 11px; opacity: .85; }
+  .tier .tb {
+    padding: 9px 12px; border: none; border-radius: 12px; font-size: 12px; font-weight: bold; color: #fff;
+    background: #ef6c00; box-shadow: 0 3px 0 #bf360c; white-space: nowrap;
+  }
+  .tier .tb .ic { font-size: 14px; }
+  .tier .ts { font-size: 12px; font-weight: bold; white-space: nowrap; }
 
   /* ---------- PROFILE ---------- */
   .prof { text-align: center; padding: 28px 20px; }
@@ -329,7 +356,7 @@
       <div class="sub">WHAT WILL YOU GROW TODAY?</div>
     </div>
 
-    <!-- DAILY BONUS (now on top) -->
+    <!-- DAILY BONUS (top) -->
     <div class="daily">
       <div class="dhead">
         <div class="dt">🎁 DAILY BONUS</div>
@@ -340,7 +367,7 @@
       <button class="btn" id="claimBtn"></button>
     </div>
 
-    <!-- 3 OPTIONS (now below) -->
+    <!-- 3 OPTIONS (below) -->
     <div class="cards">
       <div class="card" onclick="go('farm')">
         <span class="em"><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span><div class="t">FARM</div><div class="d">Plant &amp; harvest crops</div>
@@ -348,9 +375,8 @@
       <div class="card" onclick="go('vip')">
         <span class="em">👑</span><div class="t">VIP</div><div class="d">Exclusive perks</div>
       </div>
-      <div class="card dim wide" onclick="go('ranking')">
-        <span class="badge">SOON</span>
-        <span class="em">🏆</span><div class="t">RANKING</div><div class="d">Top farmers</div>
+      <div class="card wide" onclick="go('ranking')">
+        <span class="em">🏆</span><div class="t">RANKING</div><div class="d">Rank up &amp; earn rewards</div>
       </div>
     </div>
   </div>
@@ -367,9 +393,18 @@
     <div class="soonbox">👑 VIP<div>Coming soon</div></div>
   </div>
 
-  <!-- RANKING PAGE -->
+  <!-- RANKING PAGE (one-time rank rewards) -->
   <div class="page" id="p-ranking">
-    <div class="soonbox">🏆 RANKING<div>Coming soon</div></div>
+    <div class="rk">
+      <div class="rkcard">
+        <div class="rkrank" id="rkRank">UNRANKED</div>
+        <div class="rknext" id="rkNext"></div>
+        <div class="rkbar"><div class="rkfill" id="rkFill"></div></div>
+        <div class="rknum" id="rkNum"></div>
+        <div class="rknote">Only rice earned from farming counts</div>
+      </div>
+      <div id="tiers"></div>
+    </div>
   </div>
 
   <!-- PROFILE PAGE -->
@@ -421,19 +456,48 @@
   };
   const KEYS = Object.keys(CROPS);
   const AD_SECONDS = 5;
+
+  // Rank rewards: reach total FARMED rice (at) -> watch 1 ad -> +TIER_REWARD rice. One time only.
+  const TIER_REWARD = 500;
+  const TIERS = [
+    { at: 10000,     n: "Bronze I",    e: "🥉" },
+    { at: 30000,     n: "Bronze II",   e: "🥉" },
+    { at: 50000,     n: "Bronze III",  e: "🥉" },
+    { at: 100000,    n: "Silver I",    e: "🥈" },
+    { at: 500000,    n: "Silver II",   e: "🥈" },
+    { at: 1000000,   n: "Silver III",  e: "🥈" },
+    { at: 3000000,   n: "Gold I",      e: "🥇" },
+    { at: 5000000,   n: "Gold II",     e: "🥇" },
+    { at: 10000000,  n: "Gold III",    e: "🥇" },
+    { at: 30000000,  n: "Diamond I",   e: "💎" },
+    { at: 50000000,  n: "Diamond II",  e: "💎" },
+    { at: 100000000, n: "Diamond III", e: "💎" },
+    { at: 500000000, n: "Legend",      e: "🏆" }
+  ];
+
   const KEY = "farming_alive_full_v1";
-  let state = { coins: 30, lastBonus: "", streak: 0, plots: [] };
+  // earned = total rice ever earned from FARMING only (daily bonus & rank rewards are NOT counted).
+  let state = { coins: 30, lastBonus: "", streak: 0, plots: [], earned: 0, tc: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s.coins === "number") state = s;
   } catch (e) {}
   if (typeof state.streak !== "number") state.streak = 0;
   if (!state.lastBonus) state.lastBonus = "";
+  if (typeof state.earned !== "number") state.earned = 0;
+  const oldTc = Array.isArray(state.tc) ? state.tc : [];
+  state.tc = TIERS.map((t, i) => oldTc[i] === true);
   // normalize fields: exactly 6, field i only keeps crop KEYS[i]
   const oldPlots = Array.isArray(state.plots) ? state.plots : [];
   state.plots = KEYS.map((k, i) => (oldPlots[i] && oldPlots[i].c === k) ? oldPlots[i] : null);
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+  // addCoins(n)        -> adds rice to balance only (daily bonus, rank rewards)
+  // addCoins(n, true)  -> adds rice to balance AND counts it for rank (farming only)
+  function addCoins(n, farmed) {
+    state.coins += n;
+    if (farmed) state.earned += n;
+  }
   function toast(m) {
     const t = document.getElementById("toast");
     t.innerHTML = m; t.classList.add("show");
@@ -447,6 +511,12 @@
   function today() { return dstr(new Date()); }
   function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dstr(d); }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function fmt(n) {
+    if (n >= 1000000) return (n / 1000000) + "M";
+    if (n >= 1000) return (n / 1000) + "K";
+    return String(n);
+  }
+  function full(n) { return Number(n).toLocaleString("en-US"); }
 
   /* ---------- ADS ---------- */
   // NOTE: this is a PLACEHOLDER ad (a 5-second countdown screen).
@@ -497,7 +567,7 @@
     if (claimedToday()) { toast("Already claimed today ✅"); return; }
     const day = chain() + 1;
     const reward = DAY_REWARD[day - 1];
-    state.coins += reward;
+    addCoins(reward);            // NOT counted for rank
     state.streak = day;
     state.lastBonus = today();
     save(); haptic();
@@ -505,6 +575,21 @@
     render();
   }
   document.getElementById("claimBtn").onclick = claimBonus;
+
+  /* ---------- RANK REWARDS ---------- */
+  async function claimTier(i) {
+    if (adBusy) return;
+    if (state.tc[i]) return;
+    if (state.earned < TIERS[i].at) { toast("Not unlocked yet 🔒"); return; }
+    const ok = await runAds(1, 1);
+    if (!ok) { toast("Ad cancelled"); return; }
+    if (state.tc[i]) return;
+    state.tc[i] = true;
+    addCoins(TIER_REWARD);       // NOT counted for rank
+    save(); haptic();
+    toast(TIERS[i].e + " " + TIERS[i].n + " +" + TIER_REWARD + " " + R);
+    render();
+  }
 
   /* ---------- FARM ---------- */
   async function tapPlot(i) {
@@ -526,7 +611,7 @@
       if (state.plots[i] !== p) return;
       p.w = (p.w || 0) + 1;
       if (p.w < c.ads) { save(); render(); haptic(); toast("Ad " + p.w + "/" + c.ads + " done ✅"); return; }
-      state.coins += c.sell;
+      addCoins(c.sell, true);    // counted for rank (farming)
       state.plots[i] = null;
       toast("+" + c.sell + " " + R);
       haptic();
@@ -536,6 +621,7 @@
 
   /* ---------- RENDER ---------- */
   function isOn(p) { return document.getElementById("p-" + p).classList.contains("on"); }
+  let tierSig = "";
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
@@ -565,6 +651,44 @@
       else { b.innerHTML = "CLAIM DAY " + nextDay + " (+" + DAY_REWARD[nextDay - 1] + " " + R + ")"; b.classList.remove("off"); }
     }
 
+    if (isOn("ranking")) {
+      const e = state.earned;
+      let reached = 0;
+      TIERS.forEach((t, i) => { if (e >= t.at) reached = i + 1; });
+      const curT = reached > 0 ? TIERS[reached - 1] : null;
+      const nextT = reached < TIERS.length ? TIERS[reached] : null;
+
+      document.getElementById("rkRank").innerText = curT ? (curT.e + " " + curT.n.toUpperCase()) : "UNRANKED";
+      if (nextT) {
+        const prevAt = curT ? curT.at : 0;
+        const pct = Math.min(100, (e - prevAt) / (nextT.at - prevAt) * 100);
+        document.getElementById("rkNext").innerText = "Next: " + nextT.e + " " + nextT.n;
+        document.getElementById("rkFill").style.width = pct + "%";
+        document.getElementById("rkNum").innerText = full(e) + " / " + full(nextT.at);
+      } else {
+        document.getElementById("rkNext").innerText = "MAX RANK reached! Keep farming 🌾";
+        document.getElementById("rkFill").style.width = "100%";
+        document.getElementById("rkNum").innerText = full(e) + " rice";
+      }
+
+      // rebuild the list only when something changed (so taps are never lost)
+      const sig = TIERS.map((t, i) => state.tc[i] ? "d" : (e >= t.at ? "c" : "l")).join("");
+      if (sig !== tierSig) {
+        tierSig = sig;
+        document.getElementById("tiers").innerHTML = TIERS.map((t, i) => {
+          const st = sig[i];
+          const cls = st === "d" ? "tier done" : (st === "l" ? "tier lock" : "tier");
+          let right;
+          if (st === "d") right = '<div class="ts">✅ CLAIMED</div>';
+          else if (st === "c") right = '<button class="tb" onclick="claimTier(' + i + ')">+' + TIER_REWARD + ' ' + R + ' · 1 AD</button>';
+          else right = '<div class="ts">🔒</div>';
+          return '<div class="' + cls + '"><div class="te">' + t.e + '</div>' +
+            '<div class="ti"><div class="tn">' + t.n.toUpperCase() + '</div><div class="tr">Reach ' + fmt(t.at) + ' rice</div></div>' +
+            right + '</div>';
+        }).join("");
+      }
+    }
+
     if (!isOn("farm")) return;
 
     document.getElementById("grid").innerHTML = KEYS.map((k, i) => {
@@ -589,18 +713,19 @@
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   if (user) {
-    const full = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Farmer";
-    document.getElementById("uname").innerText = user.first_name || full;
-    document.getElementById("pName").innerText = full;
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Farmer";
+    document.getElementById("uname").innerText = user.first_name || fullName;
+    document.getElementById("pName").innerText = fullName;
     document.getElementById("pId").innerText = user.id;
     if (user.username) document.getElementById("pUser").innerText = "@" + user.username;
     const av = document.getElementById("pAvatar");
-    const initial = esc((full[0] || "F").toUpperCase());
+    const initial = esc((fullName[0] || "F").toUpperCase());
     if (user.photo_url) {
       av.innerHTML = '<img src="' + esc(user.photo_url) + '" alt="" referrerpolicy="no-referrer">';
       av.firstChild.onerror = () => { av.innerHTML = initial; };
     } else av.innerHTML = initial;
   }
+  save();
   render();
   setInterval(render, 1000);
 
@@ -627,4 +752,4 @@
   }, 50);
 </script>
 </body>
- </html>
+     </html>
