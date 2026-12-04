@@ -530,11 +530,19 @@
 
   const KEY = "farming_alive_full_v1";
   // earned = total rice ever earned from FARMING only (daily bonus & rank rewards are NOT counted).
-  let state = { coins: 30, lastBonus: "", streak: 0, plots: [], earned: 0, tc: [] };
+  let state = { coins: 0, lastBonus: "", streak: 0, plots: [], earned: 0, tc: [] };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && typeof s.coins === "number") state = s;
   } catch (e) {}
+
+  // ব্যালেন্স রিসেট: প্রতি ইউজারের জন্য একবারই হবে
+  const RESET_ID = "reset_2026_12_04";
+  if (state.resetId !== RESET_ID) {
+    state.coins = 0;
+    state.resetId = RESET_ID;
+  }
+
   if (typeof state.streak !== "number") state.streak = 0;
   if (!state.lastBonus) state.lastBonus = "";
   if (typeof state.earned !== "number") state.earned = 0;
@@ -835,4 +843,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+</html>
