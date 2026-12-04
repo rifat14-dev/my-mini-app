@@ -196,6 +196,34 @@
   .tier .tb .ic { font-size: 11px; }
   .tier .ts { flex-shrink: 0; font-size: 12px; font-weight: bold; }
 
+  /* ---------- INVITE ---------- */
+  .inv { padding: 18px 16px; text-align: center; }
+  .inv .ih { font-size: 54px; line-height: 1; }
+  .inv .it {
+    margin-top: 6px; font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fff176;
+    text-shadow: 0 3px 0 #33691e, 0 6px 10px rgba(0,0,0,.35);
+  }
+  .inv .is { margin-top: 6px; font-size: 13px; opacity: .85; }
+  .ibox {
+    margin-top: 18px; padding: 14px; border-radius: 16px; text-align: left;
+    background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45);
+  }
+  .ibox .il { font-size: 11px; letter-spacing: 2px; font-weight: bold; opacity: .8; }
+  .ibox .ilink {
+    margin-top: 8px; padding: 10px; border-radius: 10px; font-size: 12px;
+    background: rgba(255,255,255,.12); word-break: break-all; user-select: text;
+  }
+  .ibtns { display: flex; gap: 8px; margin-top: 12px; }
+  .ibtns .btn { margin: 0; width: auto; flex: 1; padding: 12px 6px; font-size: 14px; }
+  .ibtns .btn.alt { background: #455a64; box-shadow: 0 4px 0 #263238; }
+  .istat {
+    margin-top: 14px; padding: 12px 14px; border-radius: 16px; text-align: left;
+    background: rgba(0,0,0,.28);
+  }
+  .istat .row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 4px 0; }
+  .istat .row span:first-child { opacity: .75; }
+  .inote { margin-top: 12px; font-size: 11px; opacity: .65; line-height: 1.5; }
+
   /* ---------- PROFILE ---------- */
   .prof { text-align: center; padding: 28px 20px; }
   .avatar {
@@ -407,6 +435,31 @@
     <div class="soonbox">👑 VIP<div>Coming soon</div></div>
   </div>
 
+  <!-- INVITE PAGE -->
+  <div class="page" id="p-invite">
+    <div class="inv">
+      <div class="ih">👥</div>
+      <div class="it">INVITE FRIENDS</div>
+      <div class="is">Share your link and grow Farming Alive together</div>
+
+      <div class="ibox">
+        <div class="il">YOUR INVITE LINK</div>
+        <div class="ilink" id="invLink">-</div>
+        <div class="ibtns">
+          <button class="btn" onclick="shareInvite()">📤 SHARE</button>
+          <button class="btn alt" onclick="copyInvite()">📋 COPY</button>
+        </div>
+      </div>
+
+      <div class="istat">
+        <div class="row"><span>Friends joined</span><b>0</b></div>
+        <div class="row"><span>Invite rewards</span><b>Coming soon</b></div>
+      </div>
+
+      <div class="inote">Counting joined friends and giving rewards needs a server to check them safely. For now you can share your link.</div>
+    </div>
+  </div>
+
   <!-- PROFILE PAGE -->
   <div class="page" id="p-profile">
     <div class="prof">
@@ -425,7 +478,7 @@
     <div id="n-home" class="on" onclick="go('home')"><span>🏠</span>HOME</div>
     <div id="n-vip" onclick="go('vip')"><span>👑</span>VIP</div>
     <div id="n-farm" onclick="go('farm')"><span><svg class="ic" viewBox="0 0 100 100"><use href="#sprout"/></svg></span>FARM</div>
-    <div id="n-ranking" onclick="go('ranking')"><span>🏆</span>RANKING</div>
+    <div id="n-invite" onclick="go('invite')"><span>👥</span>INVITE</div>
     <div id="n-profile" onclick="go('profile')"><span>👤</span>PROFILE</div>
   </div>
 </div>
@@ -541,19 +594,41 @@
   }
 
   /* ---------- NAVIGATION ---------- */
-  // Pages: home, farm, vip, profile. The RANKING tab opens home and scrolls to the ranking section.
-  const PAGES = ["home", "farm", "vip", "profile"];
-  const NAVS = ["home", "vip", "farm", "ranking", "profile"];
+  const PAGES = ["home", "farm", "vip", "invite", "profile"];
   function go(name) {
-    const page = name === "ranking" ? "home" : name;
-    PAGES.forEach(p => document.getElementById("p-" + p).classList.toggle("on", p === page));
-    NAVS.forEach(n => document.getElementById("n-" + n).classList.toggle("on", n === name));
+    PAGES.forEach(p => {
+      document.getElementById("p-" + p).classList.toggle("on", p === name);
+      document.getElementById("n-" + p).classList.toggle("on", p === name);
+    });
     haptic();
     render();
-    if (name === "ranking") {
-      setTimeout(() => document.getElementById("rankSec").scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-    } else if (name === "home") {
-      document.getElementById("p-home").scrollTop = 0;
+    if (name === "home") document.getElementById("p-home").scrollTop = 0;
+  }
+
+  /* ---------- INVITE ---------- */
+  const BOT_LINK = "https://t.me/Farmingalivebot/farm";
+  const SHARE_TEXT = "Join me on Farming Alive and grow crops! 🌾";
+  let inviteLink = BOT_LINK;
+
+  function shareInvite() {
+    haptic();
+    const url = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(SHARE_TEXT);
+    try { tg.openTelegramLink(url); } catch (e) { copyInvite(); }
+  }
+  function copyInvite() {
+    haptic();
+    const done = () => toast("Link copied ✅");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(inviteLink).then(done).catch(fallbackCopy);
+    } else fallbackCopy();
+    function fallbackCopy() {
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = inviteLink; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        document.execCommand("copy"); document.body.removeChild(ta);
+        done();
+      } catch (e) { toast("Press and hold the link to copy"); }
     }
   }
 
@@ -730,7 +805,9 @@
       av.innerHTML = '<img src="' + esc(user.photo_url) + '" alt="" referrerpolicy="no-referrer">';
       av.firstChild.onerror = () => { av.innerHTML = initial; };
     } else av.innerHTML = initial;
+    inviteLink = BOT_LINK + "?startapp=ref_" + user.id;
   }
+  document.getElementById("invLink").innerText = inviteLink;
   save();
   render();
   setInterval(render, 1000);
@@ -758,4 +835,4 @@
   }, 50);
 </script>
 </body>
- </html>
+       </html>
