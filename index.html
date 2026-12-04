@@ -536,11 +536,18 @@
     if (s && typeof s.coins === "number") state = s;
   } catch (e) {}
 
-  // ব্যালেন্স রিসেট: প্রতি ইউজারের জন্য একবারই হবে
-  const RESET_ID = "reset_2026_12_04";
+  // পুরো ফ্রেশ রিসেট: প্রতি ইউজারের জন্য একবারই হবে
+  const RESET_ID = "fresh_2026_12_04";
   if (state.resetId !== RESET_ID) {
-    state.coins = 0;
-    state.resetId = RESET_ID;
+    state = {
+      coins: 0,
+      lastBonus: "",
+      streak: 0,
+      plots: [],
+      earned: 0,
+      tc: [],
+      resetId: RESET_ID
+    };
   }
 
   if (typeof state.streak !== "number") state.streak = 0;
