@@ -160,42 +160,41 @@
   .day.big { background-image: linear-gradient(rgba(255,112,67,.45), rgba(255,112,67,.15)); }
   #claimBtn { width: 100%; margin: 12px 0 0; padding: 12px; font-size: 14px; }
 
-  /* ---------- RANKING (one-time rank rewards) - 2 per row ---------- */
-  .rk { padding: 4px 12px 10px; }
+  /* ---------- RANKING (one-time rank rewards) - small, 2 per row ---------- */
+  .rk { padding: 2px 10px 8px; }
   .rkcard {
-    border-radius: 14px; padding: 10px 12px; text-align: center;
+    border-radius: 12px; padding: 6px 10px; text-align: center;
     background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45);
   }
-  .rkrank { font-size: 18px; font-weight: 900; letter-spacing: 1px; color: #fff176; }
-  .rknext { margin-top: 2px; font-size: 11px; opacity: .85; }
-  .rkbar { margin-top: 8px; height: 12px; border-radius: 10px; background: rgba(0,0,0,.4); overflow: hidden; }
+  .rkrank { font-size: 15px; font-weight: 900; letter-spacing: 1px; color: #fff176; }
+  .rknext { margin-top: 1px; font-size: 10px; opacity: .85; }
+  .rkbar { margin-top: 5px; height: 8px; border-radius: 8px; background: rgba(0,0,0,.4); overflow: hidden; }
   .rkfill {
-    height: 100%; width: 0%; border-radius: 10px; transition: width .3s;
+    height: 100%; width: 0%; border-radius: 8px; transition: width .3s;
     background: repeating-linear-gradient(45deg, #76ff03 0 12px, #c6ff00 12px 24px);
   }
-  .rknum { margin-top: 5px; font-size: 11px; font-weight: bold; }
-  .rknote { margin-top: 3px; font-size: 10px; opacity: .7; }
+  .rknum { margin-top: 3px; font-size: 10px; font-weight: bold; }
+  .rknote { margin-top: 1px; font-size: 9px; opacity: .7; }
 
-  #tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+  #tiers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
   #tiers .tier:last-child:nth-child(odd) { grid-column: span 2; }
   .tier {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; gap: 2px; min-width: 0;
-    padding: 8px 6px; border-radius: 12px; background: rgba(255,255,255,.12);
+    display: flex; align-items: center; gap: 6px; min-width: 0;
+    padding: 4px 7px; border-radius: 10px; background: rgba(255,255,255,.12);
   }
   .tier.done { background: rgba(67,160,71,.45); }
   .tier.lock { opacity: .6; }
-  .tier .te { font-size: 22px; line-height: 1; }
-  .tier .ti { width: 100%; }
-  .tier .tn { font-size: 12px; font-weight: 800; letter-spacing: 1px; }
-  .tier .tr { margin-top: 1px; font-size: 10px; opacity: .85; }
+  .tier .te { font-size: 16px; line-height: 1; flex-shrink: 0; }
+  .tier .ti { flex: 1; min-width: 0; }
+  .tier .tn { font-size: 10px; font-weight: 800; letter-spacing: .5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tier .tr { font-size: 9px; opacity: .85; white-space: nowrap; }
   .tier .tb {
-    width: 100%; margin-top: 4px; padding: 6px 4px; border: none; border-radius: 10px;
+    flex-shrink: 0; padding: 5px 7px; border: none; border-radius: 8px;
     font-size: 10px; font-weight: bold; color: #fff;
     background: #ef6c00; box-shadow: 0 2px 0 #bf360c; white-space: nowrap;
   }
-  .tier .tb .ic { font-size: 12px; }
-  .tier .ts { margin-top: 4px; font-size: 11px; font-weight: bold; white-space: nowrap; }
+  .tier .tb .ic { font-size: 11px; }
+  .tier .ts { flex-shrink: 0; font-size: 12px; font-weight: bold; }
 
   /* ---------- PROFILE ---------- */
   .prof { text-align: center; padding: 28px 20px; }
@@ -406,7 +405,7 @@
         <div class="rknext" id="rkNext"></div>
         <div class="rkbar"><div class="rkfill" id="rkFill"></div></div>
         <div class="rknum" id="rkNum"></div>
-        <div class="rknote">Only rice earned from farming counts</div>
+        <div class="rknote">Only farmed rice counts · Claim = watch 1 ad</div>
       </div>
       <div id="tiers"></div>
     </div>
@@ -684,11 +683,11 @@
           const st = sig[i];
           const cls = st === "d" ? "tier done" : (st === "l" ? "tier lock" : "tier");
           let right;
-          if (st === "d") right = '<div class="ts">✅ CLAIMED</div>';
-          else if (st === "c") right = '<button class="tb" onclick="claimTier(' + i + ')">+' + TIER_REWARD + ' ' + R + ' · 1 AD</button>';
+          if (st === "d") right = '<div class="ts">✅</div>';
+          else if (st === "c") right = '<button class="tb" onclick="claimTier(' + i + ')">+' + TIER_REWARD + ' ' + R + '</button>';
           else right = '<div class="ts">🔒</div>';
           return '<div class="' + cls + '"><div class="te">' + t.e + '</div>' +
-            '<div class="ti"><div class="tn">' + t.n.toUpperCase() + '</div><div class="tr">Reach ' + fmt(t.at) + ' rice</div></div>' +
+            '<div class="ti"><div class="tn">' + t.n.toUpperCase() + '</div><div class="tr">Reach ' + fmt(t.at) + '</div></div>' +
             right + '</div>';
         }).join("");
       }
@@ -757,4 +756,4 @@
   }, 50);
 </script>
 </body>
- </html>
+       </html>
