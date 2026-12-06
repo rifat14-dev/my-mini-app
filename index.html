@@ -358,8 +358,6 @@
       <div class="puser" id="pUser"></div>
       <div class="pbox">
         <div class="prow"><span>User ID</span><b id="pId">-</b></div>
-        <div class="prow"><span>Rice</span><b id="pCoins">0</b></div>
-        <div class="prow"><span>Daily streak</span><b id="pStreak">0 / 7</b></div>
       </div>
     </div>
   </div>
@@ -580,8 +578,6 @@
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
-    document.getElementById("pCoins").innerText = state.coins;
-    document.getElementById("pStreak").innerText = chain() + " / 7";
 
     const done = claimedToday();
     const cur = chain();
@@ -713,4 +709,4 @@
   }, 50);
 </script>
 </body>
-         </html>
+</html>
