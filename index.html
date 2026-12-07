@@ -147,6 +147,8 @@
   .prow + .prow { border-top: 1px solid rgba(255,255,255,.12); }
   .prow span:first-child { opacity: .75; }
   .prow b { word-break: break-all; text-align: right; }
+  .prow.tap { cursor: pointer; }
+  .prow.tap:active { background: rgba(255,255,255,.1); border-radius: 0 0 16px 16px; }
 
   /* SOON */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
@@ -358,6 +360,7 @@
       <div class="puser" id="pUser"></div>
       <div class="pbox">
         <div class="prow"><span>User ID</span><b id="pId">-</b></div>
+        <div class="prow tap" onclick="go('invite')"><span style="opacity:1">👥 Invite</span><b>Invite Friends ›</b></div>
       </div>
     </div>
   </div>
@@ -709,4 +712,4 @@
   }, 50);
 </script>
 </body>
-</html>
+       </html>
