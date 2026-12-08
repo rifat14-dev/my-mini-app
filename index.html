@@ -33,6 +33,7 @@
   .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; }
   .pill { background: rgba(0,0,0,.28); border-radius: 22px; padding: 8px 14px; font-weight: bold; font-size: 15px; backdrop-filter: blur(4px); }
   .pill.me { display: flex; align-items: center; gap: 8px; padding: 5px 14px 5px 6px; }
+  .eq { margin-left: 4px; font-size: 12px; opacity: .85; color: #fff176; }
   .mini { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #ef6c00, #fff176); color: #3b1a0a; font-size: 14px; font-weight: 900; }
   .mini img { width: 100%; height: 100%; object-fit: cover; }
   .page { display: none; flex: 1; overflow-y: auto; padding-bottom: 12px; }
@@ -275,7 +276,7 @@
 <div id="app">
   <div class="topbar">
     <div class="pill me"><div class="mini" id="miniAv">👤</div><span id="uname">Farmer</span></div>
-    <div class="pill"><svg class="ic" viewBox="0 0 100 100" style="font-size:22px"><use href="#rice"/></svg> <span id="coins">0</span></div>
+    <div class="pill"><svg class="ic" viewBox="0 0 100 100" style="font-size:22px"><use href="#rice"/></svg> <span id="coins">0</span> <span class="eq">= <span id="cash">0</span></span></div>
   </div>
 
   <!-- HOME -->
@@ -386,6 +387,9 @@
   const R = ic("rice");
 
   /* ---------- DATA ---------- */
+  const CASH_PER_1000 = 0.01;   // ১০০০ ধান = এই পরিমাণ
+  const CASH_UNIT = "cent";     // এখানে যা লিখবেন তা-ই সংখ্যার পাশে দেখাবে
+
   const CROPS = {
     rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
     corn:   { n: "Corn",        ads: 2, time: 20, sell: 30,  icon: "corn" },
@@ -581,6 +585,7 @@
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
+    document.getElementById("cash").innerText = (Math.floor(state.coins / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2) + " " + CASH_UNIT;
 
     const done = claimedToday();
     const cur = chain();
@@ -712,4 +717,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+         </html>
