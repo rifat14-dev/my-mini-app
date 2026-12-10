@@ -66,6 +66,9 @@
   .plot::after { content: "ENTER"; flex-shrink: 0; margin-top: 8px; padding: 9px 38px; border-radius: 14px; background: #4e2600; box-shadow: 0 4px 0 #2b1400; font-size: 16px; font-weight: 800; letter-spacing: 2px; pointer-events: auto; cursor: pointer; }
   .plot.growing::after { display: none; }
   .plot.ready::after { content: "CLAIM " attr(data-n); padding-left: 8px; padding-right: 8px; align-self: stretch; margin-left: 10px; margin-right: 10px; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
+  .plot.locked { opacity: .65; background: #4a2a12; }
+  .plot.locked > .ic { filter: grayscale(1); }
+  .plot.locked::after { content: "🔒 LOCKED"; padding: 9px 20px; background: #455a64; box-shadow: 0 4px 0 #263238; }
 
   .btn { display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none; border-radius: 14px; font-size: 15px; font-weight: bold; letter-spacing: 1px; color: #fff; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
   .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #bf360c; }
@@ -401,6 +404,10 @@
   const KEYS = Object.keys(CROPS);
   const AD_SECONDS = 5;
 
+  // এই ফসলগুলো লক থাকবে। কোনোটা খুলতে চাইলে এখান থেকে নাম মুছে দিন।
+  const LOCKED = ["cauli", "tomato", "berry"];
+  function isLocked(k) { return LOCKED.indexOf(k) >= 0; }
+
   const TIER_REWARD = 500;
   const TIERS = [
     { at: 10000,     n: "Bronze I",    e: "🥉" },
@@ -558,6 +565,7 @@
     if (adBusy) return;
     const k = KEYS[i];
     const c = CROPS[k];
+    if (isLocked(k)) { toast("🔒 " + c.n + " is locked"); return; }
     const p = state.plots[i];
     if (!p) {
       state.plots[i] = { c: k, t: Date.now() };
@@ -650,6 +658,10 @@
     document.getElementById("grid").innerHTML = KEYS.map((k, i) => {
       const c = CROPS[k];
       const p = state.plots[i];
+      if (isLocked(k)) {
+        return '<div class="plot locked" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
+          '<div class="nm">' + c.n + '</div><small>🔒 Locked</small></div>';
+      }
       if (!p) {
         return '<div class="plot empty" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
           '<div class="nm">' + c.n + '</div><small>' + c.sell + ' ' + R + '</small></div>';
@@ -717,4 +729,4 @@
   }, 50);
 </script>
 </body>
-       </html>
+ </html>
