@@ -388,7 +388,7 @@
 
   /* ---------- DATA ---------- */
   const CASH_PER_1000 = 0.01;   // ১০০০ ধান = এই পরিমাণ
-  const CASH_UNIT = "cent";     // এখানে যা লিখবেন তা-ই সংখ্যার পাশে দেখাবে
+  const CASH_UNIT = "$";        // এখানে যা লিখবেন তা-ই সংখ্যার পরে দেখাবে
 
   const CROPS = {
     rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
@@ -585,7 +585,7 @@
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
-    document.getElementById("cash").innerText = (Math.floor(state.coins / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2) + " " + CASH_UNIT;
+    document.getElementById("cash").innerText = (Math.floor(state.coins / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2) + CASH_UNIT;
 
     const done = claimedToday();
     const cur = chain();
@@ -717,4 +717,4 @@
   }, 50);
 </script>
 </body>
-         </html>
+</html>
