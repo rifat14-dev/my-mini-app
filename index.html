@@ -154,6 +154,17 @@
   .prow.tap { cursor: pointer; }
   .prow.tap:active { background: rgba(255,255,255,.1); border-radius: 0 0 16px 16px; }
 
+  /* VIP */
+  .vwrap { padding: 14px; }
+  .vtitle { text-align: center; font-size: 24px; font-weight: 900; letter-spacing: 2px; color: #fff176; text-shadow: 0 3px 0 #33691e, 0 6px 10px rgba(0,0,0,.35); }
+  .vstat { text-align: center; margin: 8px 0 12px; font-size: 13px; opacity: .9; }
+  .vcard { margin-bottom: 10px; padding: 14px; border-radius: 16px; background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45); }
+  .vcard.on { background: rgba(67,160,71,.45); border-color: #76ff03; }
+  .vh { font-size: 18px; font-weight: 900; color: #fff176; }
+  .vd { margin-top: 2px; font-size: 13px; opacity: .85; }
+  .vp { margin-top: 8px; font-size: 13px; line-height: 1.6; }
+  .vcard .btn { margin: 10px 0 0; width: 100%; }
+
   /* SOON */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
   .soonbox div { margin-top: 10px; font-size: 13px; font-weight: normal; opacity: .85; }
@@ -331,7 +342,11 @@
 
   <!-- VIP -->
   <div class="page" id="p-vip">
-    <div class="soonbox">👑 VIP<div>Coming soon</div></div>
+    <div class="vwrap">
+      <div class="vtitle">👑 VIP</div>
+      <div class="vstat" id="vipStatus"></div>
+      <div id="vipCards"></div>
+    </div>
   </div>
 
   <!-- INVITE -->
@@ -404,9 +419,25 @@
   const KEYS = Object.keys(CROPS);
   const AD_SECONDS = 5;
 
-  // এই ফসলগুলো লক থাকবে। কোনোটা খুলতে চাইলে এখান থেকে নাম মুছে দিন।
+  /* ---------- VIP ---------- */
+  // days = কতদিন থাকবে, cost = কত ধান লাগবে, boost = income বৃদ্ধি
+  const VIP = [
+    { lv: 1, n: "VIP 1", days: 3, cost: 5000,  boost: 0.10, unlocks: ["cauli"] },
+    { lv: 2, n: "VIP 2", days: 5, cost: 15000, boost: 0,    unlocks: ["cauli", "berry"] },
+    { lv: 3, n: "VIP 3", days: 7, cost: 40000, boost: 0,    unlocks: ["cauli", "tomato", "berry"] }
+  ];
+
+  // এই ফসলগুলো বেসিকভাবে লক। VIP থাকলে unlocks অনুযায়ী খুলবে।
   const LOCKED = ["cauli", "tomato", "berry"];
-  function isLocked(k) { return LOCKED.indexOf(k) >= 0; }
+  function vipActive() { return state.vip.level > 0 && Date.now() < state.vip.until; }
+  function vipLevel() { return vipActive() ? state.vip.level : 0; }
+  function vipBoost() { const lv = vipLevel(); return lv ? VIP[lv - 1].boost : 0; }
+  function isLocked(k) {
+    if (LOCKED.indexOf(k) < 0) return false;
+    const lv = vipLevel();
+    if (!lv) return true;
+    return VIP[lv - 1].unlocks.indexOf(k) < 0;
+  }
 
   const TIER_REWARD = 500;
   const TIERS = [
@@ -437,6 +468,7 @@
   }
   state.tc = TIERS.map((t, i) => state.tc[i] === true);
   state.plots = KEYS.map((k, i) => (state.plots[i] && state.plots[i].c === k) ? state.plots[i] : null);
+  if (!state.vip) state.vip = { level: 0, until: 0 };
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function addCoins(n, farmed) {
@@ -579,12 +611,57 @@
       if (state.plots[i] !== p) return;
       p.w = (p.w || 0) + 1;
       if (p.w < c.ads) { save(); render(); haptic(); toast("Ad " + p.w + "/" + c.ads + " done ✅"); return; }
-      addCoins(c.sell, true);
+      const reward = Math.floor(c.sell * (1 + vipBoost()));
+      addCoins(reward, true);
       state.plots[i] = null;
-      toast("+" + c.sell + " " + R);
+      toast("+" + reward + " " + R);
       haptic();
     }
     save(); render();
+  }
+
+  /* ---------- VIP ---------- */
+  function buyVip(lv) {
+    const t = VIP[lv - 1];
+    const cur = vipLevel();
+    if (cur >= lv) { toast("Already have " + VIP[cur - 1].n + " ✅"); return; }
+    if (state.coins < t.cost) { toast("Need " + full(t.cost) + " " + R); return; }
+    state.coins -= t.cost;
+    state.vip = { level: lv, until: Date.now() + t.days * 86400000 };
+    save(); haptic();
+    toast("👑 " + t.n + " activated!");
+    render();
+  }
+
+  let vipSig = "";
+  function renderVip() {
+    const lv = vipLevel();
+    const act = vipActive();
+    const sig = lv + "|" + (act ? 1 : 0) + "|" + state.coins;
+    if (sig !== vipSig) {
+      vipSig = sig;
+      document.getElementById("vipCards").innerHTML = VIP.map(t => {
+        const owned = act && lv === t.lv;
+        const have = act && lv >= t.lv;
+        const crops = t.unlocks.map(k => CROPS[k].n).join(", ");
+        let btn;
+        if (owned) btn = '<button class="btn off" disabled>✅ ACTIVE</button>';
+        else if (have) btn = '<button class="btn off" disabled>INCLUDED</button>';
+        else btn = '<button class="btn" onclick="buyVip(' + t.lv + ')">BUY · ' + full(t.cost) + ' ' + R + '</button>';
+        return '<div class="vcard' + (owned ? ' on' : '') + '">' +
+          '<div class="vh">👑 ' + t.n + '</div>' +
+          '<div class="vd">' + t.days + ' days</div>' +
+          '<div class="vp">' + (t.boost ? '💰 Income +' + Math.round(t.boost * 100) + '%<br>' : '') + '🔓 ' + crops + '</div>' +
+          btn + '</div>';
+      }).join("");
+    }
+    const st = document.getElementById("vipStatus");
+    if (act) {
+      const h = Math.max(0, Math.ceil((state.vip.until - Date.now()) / 3600000));
+      st.innerText = "Active: " + VIP[lv - 1].n + " · " + Math.floor(h / 24) + "d " + (h % 24) + "h left";
+    } else {
+      st.innerText = "No VIP active. Buy one to unlock crops!";
+    }
   }
 
   /* ---------- RENDER ---------- */
@@ -652,6 +729,8 @@
         }).join("");
       }
     }
+
+    if (isOn("vip")) renderVip();
 
     if (!isOn("farm")) return;
 
@@ -729,4 +808,4 @@
   }, 50);
 </script>
 </body>
- </html>
+</html>
