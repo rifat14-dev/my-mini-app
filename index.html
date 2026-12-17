@@ -420,24 +420,29 @@
   const AD_SECONDS = 5;
 
   /* ---------- VIP ---------- */
-  // days = কতদিন থাকবে, cost = কত ধান লাগবে, boost = income বৃদ্ধি
+  // days = কতদিন থাকবে, price = শুধু দেখানোর জন্য (পেমেন্ট B2B তে হয়), boost = income % (শুধু দেখানো, harvest এ লাগে না)
   const VIP = [
-    { lv: 1, n: "VIP 1", days: 3, cost: 5000,  boost: 0.10, unlocks: ["cauli"] },
-    { lv: 2, n: "VIP 2", days: 5, cost: 15000, boost: 0,    unlocks: ["cauli", "berry"] },
-    { lv: 3, n: "VIP 3", days: 7, cost: 40000, boost: 0,    unlocks: ["cauli", "tomato", "berry"] }
+    { lv: 1, n: "VIP 1", days: 3, price: "0.15 cent", boost: 0.10, unlocks: ["cauli"] },
+    { lv: 2, n: "VIP 2", days: 5, price: "0.25 cent", boost: 0.15, unlocks: ["cauli", "tomato"] },
+    { lv: 3, n: "VIP 3", days: 7, price: "0.40 cent", boost: 0.25, unlocks: ["cauli", "tomato", "berry"] }
   ];
+
+  // ADMIN: তোমার Telegram user ID (number) বসাও। শুধু এই ID এর ইউজার VIP activate করতে পারবে।
+  const ADMIN_IDS = [123456789];
+  // অন্য ইউজার এই username এ message দিয়ে VIP কিনবে (@ ছাড়া লেখো)
+  const CONTACT_USERNAME = "yourusername";
 
   // এই ফসলগুলো বেসিকভাবে লক। VIP থাকলে unlocks অনুযায়ী খুলবে।
   const LOCKED = ["cauli", "tomato", "berry"];
   function vipActive() { return state.vip.level > 0 && Date.now() < state.vip.until; }
   function vipLevel() { return vipActive() ? state.vip.level : 0; }
-  function vipBoost() { const lv = vipLevel(); return lv ? VIP[lv - 1].boost : 0; }
   function isLocked(k) {
     if (LOCKED.indexOf(k) < 0) return false;
     const lv = vipLevel();
     if (!lv) return true;
     return VIP[lv - 1].unlocks.indexOf(k) < 0;
   }
+  function isAdmin() { return typeof user !== "undefined" && user && ADMIN_IDS.indexOf(Number(user.id)) >= 0; }
 
   const TIER_REWARD = 500;
   const TIERS = [
@@ -611,33 +616,40 @@
       if (state.plots[i] !== p) return;
       p.w = (p.w || 0) + 1;
       if (p.w < c.ads) { save(); render(); haptic(); toast("Ad " + p.w + "/" + c.ads + " done ✅"); return; }
-      const reward = Math.floor(c.sell * (1 + vipBoost()));
-      addCoins(reward, true);
+      addCoins(c.sell, true);
       state.plots[i] = null;
-      toast("+" + reward + " " + R);
+      toast("+" + c.sell + " " + R);
       haptic();
     }
     save(); render();
   }
 
   /* ---------- VIP ---------- */
-  function buyVip(lv) {
+  // Admin ছাড়া কেউ নিজে VIP কিনতে পারবে না। পেমেন্ট B2B এ হবে, তারপর admin activate করবে।
+  function adminActivate(lv) {
+    if (!isAdmin()) return;
     const t = VIP[lv - 1];
-    const cur = vipLevel();
-    if (cur >= lv) { toast("Already have " + VIP[cur - 1].n + " ✅"); return; }
-    if (state.coins < t.cost) { toast("Need " + full(t.cost) + " " + R); return; }
-    state.coins -= t.cost;
     state.vip = { level: lv, until: Date.now() + t.days * 86400000 };
     save(); haptic();
     toast("👑 " + t.n + " activated!");
+    vipSig = "";
     render();
+  }
+
+  function contactBuy(lv) {
+    haptic();
+    const t = VIP[lv - 1];
+    const msg = "Hi, I want to buy " + t.n + " (" + t.price + ")";
+    const url = "https://t.me/" + CONTACT_USERNAME + "?text=" + encodeURIComponent(msg);
+    try { tg.openTelegramLink(url); } catch (e) { window.open(url, "_blank"); }
   }
 
   let vipSig = "";
   function renderVip() {
     const lv = vipLevel();
     const act = vipActive();
-    const sig = lv + "|" + (act ? 1 : 0) + "|" + state.coins;
+    const admin = isAdmin();
+    const sig = lv + "|" + (act ? 1 : 0) + "|" + (admin ? 1 : 0);
     if (sig !== vipSig) {
       vipSig = sig;
       document.getElementById("vipCards").innerHTML = VIP.map(t => {
@@ -647,11 +659,12 @@
         let btn;
         if (owned) btn = '<button class="btn off" disabled>✅ ACTIVE</button>';
         else if (have) btn = '<button class="btn off" disabled>INCLUDED</button>';
-        else btn = '<button class="btn" onclick="buyVip(' + t.lv + ')">BUY · ' + full(t.cost) + ' ' + R + '</button>';
+        else if (admin) btn = '<button class="btn" onclick="adminActivate(' + t.lv + ')">ADMIN ACTIVATE · ' + t.price + '</button>';
+        else btn = '<button class="btn" onclick="contactBuy(' + t.lv + ')">💬 BUY · ' + t.price + '</button>';
         return '<div class="vcard' + (owned ? ' on' : '') + '">' +
           '<div class="vh">👑 ' + t.n + '</div>' +
           '<div class="vd">' + t.days + ' days</div>' +
-          '<div class="vp">' + (t.boost ? '💰 Income +' + Math.round(t.boost * 100) + '%<br>' : '') + '🔓 ' + crops + '</div>' +
+          '<div class="vp">💰 Income +' + Math.round(t.boost * 100) + '%<br>🔓 ' + crops + '</div>' +
           btn + '</div>';
       }).join("");
     }
@@ -808,4 +821,4 @@
   }, 50);
 </script>
 </body>
-</html>
+ </html>
