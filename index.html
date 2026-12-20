@@ -165,6 +165,16 @@
   .vp { margin-top: 8px; font-size: 13px; line-height: 1.6; }
   .vcard .btn { margin: 10px 0 0; width: 100%; }
 
+  /* WITHDRAW */
+  .wd { padding: 14px; }
+  .wdback { font-size: 14px; font-weight: bold; padding: 6px 0; color: #fff176; }
+  .wbox { margin-top: 12px; border-radius: 16px; background: rgba(0,0,0,.28); padding: 4px 14px; }
+  .wrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; }
+  .wrow + .wrow { border-top: 1px solid rgba(255,255,255,.12); }
+  .wrow span:first-child { opacity: .75; }
+  .winput { display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border-radius: 14px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 15px; outline: none; user-select: text; }
+  .wsec { margin: 18px 4px 0; font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; }
+
   /* SOON */
   .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
   .soonbox div { margin-top: 10px; font-size: 13px; font-weight: normal; opacity: .85; }
@@ -380,7 +390,27 @@
       <div class="pbox">
         <div class="prow"><span>User ID</span><b id="pId">-</b></div>
         <div class="prow tap" onclick="go('invite')"><span style="opacity:1">👥 Invite</span><b>Invite Friends ›</b></div>
+        <div class="prow tap" onclick="go('withdraw')"><span style="opacity:1">💸 Withdraw</span><b>Request ›</b></div>
+        <div class="prow tap" onclick="contactSupport()"><span style="opacity:1">🛟 Support</span><b id="supName">Admin ›</b></div>
       </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAW -->
+  <div class="page" id="p-withdraw">
+    <div class="wd">
+      <div class="wdback" onclick="go('profile')">‹ Back</div>
+      <div class="vtitle">💸 WITHDRAW</div>
+      <div class="wbox">
+        <div class="wrow"><span>Balance</span><b id="wdBal">0</b></div>
+        <div class="wrow"><span>Cash</span><b id="wdCash">$0.00</b></div>
+        <div class="wrow"><span>Minimum</span><b id="wdMin">-</b></div>
+      </div>
+      <input id="wdAmt" class="winput" type="number" inputmode="numeric" placeholder="Amount (ধান)">
+      <button class="btn" onclick="submitWithdraw()">REQUEST WITHDRAW</button>
+      <div class="wsec">HISTORY</div>
+      <div class="wbox" id="wdHist"></div>
+      <div class="inote">Request korar por withdraw group e message pathate hobe. Owner accept korle payment hobe.</div>
     </div>
   </div>
 
@@ -427,10 +457,18 @@
     { lv: 3, n: "VIP 3", days: 7, price: "0.40 cent", boost: 0.25, unlocks: ["cauli", "tomato", "berry"] }
   ];
 
-  // ADMIN: তোমার Telegram user ID (number) বসাও। শুধু এই ID এর ইউজার VIP activate করতে পারবে।
-  const ADMIN_IDS = [123456789];
-  // অন্য ইউজার এই username এ message দিয়ে VIP কিনবে (@ ছাড়া লেখো)
-  const CONTACT_USERNAME = "yourusername";
+  // ADMIN: এই ID এর ইউজার VIP activate করতে পারবে
+  const ADMIN_IDS = [7304218880];
+  // Support ও VIP কেনার জন্য admin এর username (@ ছাড়া)
+  const CONTACT_USERNAME = "UzJoy7";
+  // Profile এ যে নাম দেখাবে
+  const SUPPORT_NAME = "@UzJoy7";
+
+  // WITHDRAW
+  // তোমার withdraw group এর link
+  const WITHDRAW_GROUP = "https://t.me/+Yh4ZtuOYTZZkMGNl";
+  // সর্বনিম্ন withdraw (ধান)
+  const WITHDRAW_MIN = 3000;
 
   // এই ফসলগুলো বেসিকভাবে লক। VIP থাকলে unlocks অনুযায়ী খুলবে।
   const LOCKED = ["cauli", "tomato", "berry"];
@@ -474,6 +512,7 @@
   state.tc = TIERS.map((t, i) => state.tc[i] === true);
   state.plots = KEYS.map((k, i) => (state.plots[i] && state.plots[i].c === k) ? state.plots[i] : null);
   if (!state.vip) state.vip = { level: 0, until: 0 };
+  if (!state.wd) state.wd = [];
 
   function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
   function addCoins(n, farmed) {
@@ -499,6 +538,7 @@
     return String(n);
   }
   function full(n) { return Number(n).toLocaleString("en-US"); }
+  function cashText(n) { return CASH_UNIT + (Math.floor(n / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2); }
 
   /* ---------- ADS (placeholder countdown; replace with your ad SDK) ---------- */
   let adBusy = false, adCancel = false;
@@ -520,11 +560,12 @@
   }
 
   /* ---------- NAVIGATION ---------- */
-  const PAGES = ["home", "farm", "vip", "invite", "profile"];
+  const PAGES = ["home", "farm", "vip", "invite", "profile", "withdraw"];
   function go(name) {
     PAGES.forEach(p => {
       document.getElementById("p-" + p).classList.toggle("on", p === name);
-      document.getElementById("n-" + p).classList.toggle("on", p === name);
+      const n = document.getElementById("n-" + p);
+      if (n) n.classList.toggle("on", p === name);
     });
     haptic();
     render();
@@ -555,6 +596,48 @@
         document.execCommand("copy"); document.body.removeChild(ta);
         done();
       } catch (e) { toast("Press and hold the link to copy"); }
+    }
+  }
+
+  /* ---------- SUPPORT ---------- */
+  function contactSupport() {
+    haptic();
+    const url = "https://t.me/" + CONTACT_USERNAME;
+    try { tg.openTelegramLink(url); } catch (e) { window.open(url, "_blank"); }
+  }
+
+  /* ---------- WITHDRAW ---------- */
+  function submitWithdraw() {
+    const amt = Math.floor(Number(document.getElementById("wdAmt").value));
+    if (!amt || amt <= 0) { toast("Amount likho"); return; }
+    if (amt < WITHDRAW_MIN) { toast("Minimum " + full(WITHDRAW_MIN) + " " + R); return; }
+    if (amt > state.coins) { toast("Balance kom ache"); return; }
+    if (state.wd.some(w => w.st === "Pending")) { toast("Age er request pending ache"); return; }
+
+    state.coins -= amt;
+    state.wd.push({ amt: amt, st: "Pending", t: Date.now() });
+    save(); haptic();
+    document.getElementById("wdAmt").value = "";
+
+    const msg = "Withdraw request | User ID: " + (user ? user.id : "?") + " | Amount: " + full(amt) + " ধান | " + cashText(amt);
+    try { navigator.clipboard.writeText(msg); } catch (e) {}
+    toast("Request hoyeche ✅ Group e message paste koro");
+    render();
+
+    try { tg.openTelegramLink(WITHDRAW_GROUP); } catch (e) { window.open(WITHDRAW_GROUP, "_blank"); }
+  }
+
+  function renderWithdraw() {
+    document.getElementById("wdBal").innerText = full(state.coins) + " " + R;
+    document.getElementById("wdCash").innerText = cashText(state.coins);
+    document.getElementById("wdMin").innerText = full(WITHDRAW_MIN) + " " + R;
+    const hist = document.getElementById("wdHist");
+    if (!state.wd.length) {
+      hist.innerHTML = '<div class="wrow"><span>No withdrawals yet</span></div>';
+    } else {
+      hist.innerHTML = state.wd.slice().reverse().map(w =>
+        '<div class="wrow"><span>' + full(w.amt) + ' ধান · ' + cashText(w.amt) + '</span><b>' + w.st + '</b></div>'
+      ).join("");
     }
   }
 
@@ -683,7 +766,7 @@
 
   function render() {
     document.getElementById("coins").innerText = state.coins;
-    document.getElementById("cash").innerText = (Math.floor(state.coins / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2) + CASH_UNIT;
+    document.getElementById("cash").innerText = cashText(state.coins);
 
     const done = claimedToday();
     const cur = chain();
@@ -744,6 +827,7 @@
     }
 
     if (isOn("vip")) renderVip();
+    if (isOn("withdraw")) renderWithdraw();
 
     if (!isOn("farm")) return;
 
@@ -771,6 +855,7 @@
   /* ---------- USER ---------- */
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  document.getElementById("supName").innerText = SUPPORT_NAME + " ›";
   if (user) {
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Farmer";
     document.getElementById("uname").innerText = user.first_name || fullName;
@@ -821,4 +906,4 @@
   }, 50);
 </script>
 </body>
- </html>
+</html>
