@@ -406,7 +406,7 @@
         <div class="wrow"><span>Cash</span><b id="wdCash">$0.00</b></div>
         <div class="wrow"><span>Minimum</span><b id="wdMin">-</b></div>
       </div>
-      <input id="wdAmt" class="winput" type="number" inputmode="numeric" placeholder="Amount (ধান)">
+      <input id="wdAmt" class="winput" type="number" inputmode="numeric" placeholder="Amount">
       <button class="btn" onclick="submitWithdraw()">REQUEST WITHDRAW</button>
       <div class="wsec">HISTORY</div>
       <div class="wbox" id="wdHist"></div>
@@ -467,7 +467,7 @@
   // WITHDRAW
   // তোমার withdraw group এর link
   const WITHDRAW_GROUP = "https://t.me/+Yh4ZtuOYTZZkMGNl";
-  // সর্বনিম্ন withdraw (ধান)
+  // সর্বনিম্ন withdraw
   const WITHDRAW_MIN = 3000;
 
   // এই ফসলগুলো বেসিকভাবে লক। VIP থাকলে unlocks অনুযায়ী খুলবে।
@@ -610,7 +610,7 @@
   function submitWithdraw() {
     const amt = Math.floor(Number(document.getElementById("wdAmt").value));
     if (!amt || amt <= 0) { toast("Amount likho"); return; }
-    if (amt < WITHDRAW_MIN) { toast("Minimum " + full(WITHDRAW_MIN) + " " + R); return; }
+    if (amt < WITHDRAW_MIN) { toast("Minimum " + full(WITHDRAW_MIN)); return; }
     if (amt > state.coins) { toast("Balance kom ache"); return; }
     if (state.wd.some(w => w.st === "Pending")) { toast("Age er request pending ache"); return; }
 
@@ -619,7 +619,7 @@
     save(); haptic();
     document.getElementById("wdAmt").value = "";
 
-    const msg = "Withdraw request | User ID: " + (user ? user.id : "?") + " | Amount: " + full(amt) + " ধান | " + cashText(amt);
+    const msg = "Withdraw request | User ID: " + (user ? user.id : "?") + " | Amount: " + full(amt) + " | " + cashText(amt);
     try { navigator.clipboard.writeText(msg); } catch (e) {}
     toast("Request hoyeche ✅ Group e message paste koro");
     render();
@@ -628,15 +628,15 @@
   }
 
   function renderWithdraw() {
-    document.getElementById("wdBal").innerText = full(state.coins) + " " + R;
+    document.getElementById("wdBal").innerText = full(state.coins);
     document.getElementById("wdCash").innerText = cashText(state.coins);
-    document.getElementById("wdMin").innerText = full(WITHDRAW_MIN) + " " + R;
+    document.getElementById("wdMin").innerText = full(WITHDRAW_MIN);
     const hist = document.getElementById("wdHist");
     if (!state.wd.length) {
       hist.innerHTML = '<div class="wrow"><span>No withdrawals yet</span></div>';
     } else {
       hist.innerHTML = state.wd.slice().reverse().map(w =>
-        '<div class="wrow"><span>' + full(w.amt) + ' ধান · ' + cashText(w.amt) + '</span><b>' + w.st + '</b></div>'
+        '<div class="wrow"><span>' + full(w.amt) + ' · ' + cashText(w.amt) + '</span><b>' + w.st + '</b></div>'
       ).join("");
     }
   }
