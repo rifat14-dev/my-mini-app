@@ -434,9 +434,26 @@
   function ic(name) { return '<svg class="ic" viewBox="0 0 100 100"><use href="#' + name + '"/></svg>'; }
   const R = ic("rice");
 
+  /* ---------- SERVER ---------- */
+  const SERVER = "https://farming-bot-bjr9.onrender.com";
+  const INIT = tg.initData || "";
+
+  async function api(path, body) {
+    try {
+      const r = await fetch(SERVER + path, {
+        method: body ? "POST" : "GET",
+        headers: { "Content-Type": "application/json" },
+        body: body ? JSON.stringify(Object.assign({ initData: INIT }, body)) : undefined,
+      });
+      return await r.json();
+    } catch (e) {
+      return { ok: false, error: "network" };
+    }
+  }
+
   /* ---------- DATA ---------- */
-  const CASH_PER_1000 = 0.01;   // ১০০০ ধান = এই পরিমাণ
-  const CASH_UNIT = "$";        // এখানে যা লিখবেন তা-ই সংখ্যার পরে দেখাবে
+  const CASH_PER_1000 = 0.01;
+  const CASH_UNIT = "$";
 
   const CROPS = {
     rice:   { n: "Rice",        ads: 2, time: 10, sell: 12,  icon: "rice" },
@@ -449,38 +466,20 @@
   const KEYS = Object.keys(CROPS);
   const AD_SECONDS = 5;
 
-  /* ---------- VIP ---------- */
-  // days = কতদিন থাকবে, price = শুধু দেখানোর জন্য (পেমেন্ট B2B তে হয়), boost = income % (শুধু দেখানো, harvest এ লাগে না)
   const VIP = [
     { lv: 1, n: "VIP 1", days: 3, price: "0.15 cent", boost: 0.10, unlocks: ["cauli"] },
     { lv: 2, n: "VIP 2", days: 5, price: "0.25 cent", boost: 0.15, unlocks: ["cauli", "tomato"] },
     { lv: 3, n: "VIP 3", days: 7, price: "0.40 cent", boost: 0.25, unlocks: ["cauli", "tomato", "berry"] }
   ];
 
-  // ADMIN: এই ID এর ইউজার VIP activate করতে পারবে
   const ADMIN_IDS = [7304218880];
-  // Support ও VIP কেনার জন্য admin এর username (@ ছাড়া)
   const CONTACT_USERNAME = "UzJoy7";
-  // Profile এ যে নাম দেখাবে
   const SUPPORT_NAME = "@UzJoy7";
 
-  // WITHDRAW
-  // তোমার withdraw group এর link
   const WITHDRAW_GROUP = "https://t.me/+Yh4ZtuOYTZZkMGNl";
-  // সর্বনিম্ন withdraw
   const WITHDRAW_MIN = 3000;
 
-  // এই ফসলগুলো বেসিকভাবে লক। VIP থাকলে unlocks অনুযায়ী খুলবে।
   const LOCKED = ["cauli", "tomato", "berry"];
-  function vipActive() { return state.vip.level > 0 && Date.now() < state.vip.until; }
-  function vipLevel() { return vipActive() ? state.vip.level : 0; }
-  function isLocked(k) {
-    if (LOCKED.indexOf(k) < 0) return false;
-    const lv = vipLevel();
-    if (!lv) return true;
-    return VIP[lv - 1].unlocks.indexOf(k) < 0;
-  }
-  function isAdmin() { return typeof user !== "undefined" && user && ADMIN_IDS.indexOf(Number(user.id)) >= 0; }
 
   const TIER_REWARD = 500;
   const TIERS = [
@@ -499,26 +498,23 @@
     { at: 500000000, n: "Legend",      e: "🏆" }
   ];
 
-  const KEY = "farming_alive_full_v1";
+  const DAY_REWARD = [100, 200, 300, 400, 500, 600, 700];
 
-  // Change this text to a NEW value every time you want to reset ALL users to zero.
-  const RESET_ID = "fresh_2026_12_05_v2";
+  /* ---------- STATE (সার্ভার থেকে আসে) ---------- */
+  let me = { coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0, name: "", id: 0 };
+  let state = { plots: KEYS.map(() => null), tc: TIERS.map(() => false), wd: [] };
 
-  let state = null;
-  try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
-  if (!state || state.resetId !== RESET_ID) {
-    state = { coins: 0, lastBonus: "", streak: 0, plots: [], earned: 0, tc: [], resetId: RESET_ID };
+  function vipActive() { return me.vip_level > 0 && Date.now() / 1000 < me.vip_until; }
+  function vipLevel() { return vipActive() ? me.vip_level : 0; }
+  function isLocked(k) {
+    if (LOCKED.indexOf(k) < 0) return false;
+    const lv = vipLevel();
+    if (!lv) return true;
+    return VIP[lv - 1].unlocks.indexOf(k) < 0;
   }
-  state.tc = TIERS.map((t, i) => state.tc[i] === true);
-  state.plots = KEYS.map((k, i) => (state.plots[i] && state.plots[i].c === k) ? state.plots[i] : null);
-  if (!state.vip) state.vip = { level: 0, until: 0 };
-  if (!state.wd) state.wd = [];
+  function isAdmin() { return ADMIN_IDS.indexOf(Number(me.id)) >= 0; }
 
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
-  function addCoins(n, farmed) {
-    state.coins += n;
-    if (farmed) state.earned += n;
-  }
+  /* ---------- HELPERS ---------- */
   function toast(m) {
     const t = document.getElementById("toast");
     t.innerHTML = m; t.classList.add("show");
@@ -526,11 +522,6 @@
     toast.id = setTimeout(() => t.classList.remove("show"), 1800);
   }
   function haptic() { try { tg.HapticFeedback.impactOccurred("light"); } catch (e) {} }
-  function dstr(d) {
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  }
-  function today() { return dstr(new Date()); }
-  function yesterday() { const d = new Date(); d.setDate(d.getDate() - 1); return dstr(d); }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function fmt(n) {
     if (n >= 1000000) return (n / 1000000) + "M";
@@ -539,8 +530,24 @@
   }
   function full(n) { return Number(n).toLocaleString("en-US"); }
   function cashText(n) { return CASH_UNIT + (Math.floor(n / 1000 * CASH_PER_1000 * 100) / 100).toFixed(2); }
+  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
-  /* ---------- ADS (placeholder countdown; replace with your ad SDK) ---------- */
+  /* ---------- LOAD FROM SERVER ---------- */
+  async function loadMe() {
+    const r = await api("/me", {});
+    if (r.ok) {
+      me = Object.assign(me, {
+        id: r.id, name: r.name, coins: r.coins, earned: r.earned,
+        streak: r.streak, last_bonus: r.last_bonus,
+        vip_level: r.vip_level, vip_until: r.vip_until, referred_by: r.referred_by,
+      });
+    } else {
+      toast("Server e problem ⚠️");
+    }
+    render();
+  }
+
+  /* ---------- ADS ---------- */
   let adBusy = false, adCancel = false;
   function cancelAds() { adCancel = true; }
 
@@ -607,116 +614,55 @@
   }
 
   /* ---------- WITHDRAW ---------- */
-  function submitWithdraw() {
+  async function submitWithdraw() {
     const amt = Math.floor(Number(document.getElementById("wdAmt").value));
     if (!amt || amt <= 0) { toast("Amount likho"); return; }
     if (amt < WITHDRAW_MIN) { toast("Minimum " + full(WITHDRAW_MIN)); return; }
-    if (amt > state.coins) { toast("Balance kom ache"); return; }
-    if (state.wd.some(w => w.st === "Pending")) { toast("Age er request pending ache"); return; }
+    if (amt > me.coins) { toast("Balance kom ache"); return; }
 
-    state.coins -= amt;
-    state.wd.push({ amt: amt, st: "Pending", t: Date.now() });
-    save(); haptic();
+    const r = await api("/withdraw", { amount: amt });
+    if (!r.ok) { toast(r.error || "Withdraw failed"); return; }
+
     document.getElementById("wdAmt").value = "";
-
-    const msg = "Withdraw request | User ID: " + (user ? user.id : "?") + " | Amount: " + full(amt) + " | " + cashText(amt);
-    try { navigator.clipboard.writeText(msg); } catch (e) {}
-    toast("Request hoyeche ✅ Group e message paste koro");
-    render();
-
+    haptic();
+    toast("Request hoyeche ✅");
+    await loadMe();
     try { tg.openTelegramLink(WITHDRAW_GROUP); } catch (e) { window.open(WITHDRAW_GROUP, "_blank"); }
   }
 
   function renderWithdraw() {
-    document.getElementById("wdBal").innerText = full(state.coins);
-    document.getElementById("wdCash").innerText = cashText(state.coins);
+    document.getElementById("wdBal").innerText = full(me.coins);
+    document.getElementById("wdCash").innerText = cashText(me.coins);
     document.getElementById("wdMin").innerText = full(WITHDRAW_MIN);
     const hist = document.getElementById("wdHist");
-    if (!state.wd.length) {
-      hist.innerHTML = '<div class="wrow"><span>No withdrawals yet</span></div>';
-    } else {
-      hist.innerHTML = state.wd.slice().reverse().map(w =>
-        '<div class="wrow"><span>' + full(w.amt) + ' · ' + cashText(w.amt) + '</span><b>' + w.st + '</b></div>'
-      ).join("");
-    }
+    hist.innerHTML = '<div class="wrow"><span>Withdraw history will show here</span></div>';
   }
 
   /* ---------- DAILY BONUS ---------- */
-  const DAY_REWARD = [100, 200, 300, 400, 500, 600, 700];
-
-  function claimedToday() { return state.lastBonus === today(); }
-
-  function chain() {
-    if (!state.lastBonus) return 0;
-    if (state.lastBonus === today()) return state.streak;
-    if (state.lastBonus === yesterday()) return state.streak >= 7 ? 0 : state.streak;
-    return 0;
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   }
+  function claimedToday() { return me.last_bonus === todayStr(); }
 
   function claimBonus() {
-    if (claimedToday()) { toast("Already claimed today ✅"); return; }
-    const day = chain() + 1;
-    const reward = DAY_REWARD[day - 1];
-    addCoins(reward);
-    state.streak = day;
-    state.lastBonus = today();
-    save(); haptic();
-    toast("Day " + day + ": +" + reward + " " + R);
-    render();
+    toast("Bonus server update er por ashbe");
   }
   document.getElementById("claimBtn").onclick = claimBonus;
 
   /* ---------- RANK REWARDS ---------- */
-  async function claimTier(i) {
-    if (adBusy || state.tc[i]) return;
-    if (state.earned < TIERS[i].at) { toast("Not unlocked yet 🔒"); return; }
-    const ok = await runAds(1, 1);
-    if (!ok) { toast("Ad cancelled"); return; }
-    if (state.tc[i]) return;
-    state.tc[i] = true;
-    addCoins(TIER_REWARD);
-    save(); haptic();
-    toast(TIERS[i].e + " " + TIERS[i].n + " +" + TIER_REWARD + " " + R);
-    render();
+  function claimTier(i) {
+    toast("Rank reward server update er por ashbe");
   }
 
   /* ---------- FARM ---------- */
-  async function tapPlot(i) {
-    if (adBusy) return;
-    const k = KEYS[i];
-    const c = CROPS[k];
-    if (isLocked(k)) { toast("🔒 " + c.n + " is locked"); return; }
-    const p = state.plots[i];
-    if (!p) {
-      state.plots[i] = { c: k, t: Date.now() };
-      haptic();
-      toast("🌱 " + c.n + " planted!");
-    } else {
-      const left = c.time - (Date.now() - p.t) / 1000;
-      if (left > 0) { toast("Not ready yet ⏳"); return; }
-      const ok = await runAds((p.w || 0) + 1, c.ads);
-      if (!ok) { toast("Ad cancelled"); return; }
-      if (state.plots[i] !== p) return;
-      p.w = (p.w || 0) + 1;
-      if (p.w < c.ads) { save(); render(); haptic(); toast("Ad " + p.w + "/" + c.ads + " done ✅"); return; }
-      addCoins(c.sell, true);
-      state.plots[i] = null;
-      toast("+" + c.sell + " " + R);
-      haptic();
-    }
-    save(); render();
+  function tapPlot(i) {
+    toast("Farm server update er por ashbe");
   }
 
   /* ---------- VIP ---------- */
-  // Admin ছাড়া কেউ নিজে VIP কিনতে পারবে না। পেমেন্ট B2B এ হবে, তারপর admin activate করবে।
   function adminActivate(lv) {
-    if (!isAdmin()) return;
-    const t = VIP[lv - 1];
-    state.vip = { level: lv, until: Date.now() + t.days * 86400000 };
-    save(); haptic();
-    toast("👑 " + t.n + " activated!");
-    vipSig = "";
-    render();
+    toast("Admin activate server update er por ashbe");
   }
 
   function contactBuy(lv) {
@@ -753,7 +699,7 @@
     }
     const st = document.getElementById("vipStatus");
     if (act) {
-      const h = Math.max(0, Math.ceil((state.vip.until - Date.now()) / 3600000));
+      const h = Math.max(0, Math.ceil((me.vip_until - Date.now() / 1000) / 3600));
       st.innerText = "Active: " + VIP[lv - 1].n + " · " + Math.floor(h / 24) + "d " + (h % 24) + "h left";
     } else {
       st.innerText = "No VIP active. Buy one to unlock crops!";
@@ -765,16 +711,15 @@
   let tierSig = "";
 
   function render() {
-    document.getElementById("coins").innerText = state.coins;
-    document.getElementById("cash").innerText = cashText(state.coins);
-
-    const done = claimedToday();
-    const cur = chain();
-    const nextDay = Math.min(7, cur + 1);
+    document.getElementById("coins").innerText = me.coins;
+    document.getElementById("cash").innerText = cashText(me.coins);
 
     if (isOn("home")) {
+      const done = claimedToday();
+      const cur = me.streak || 0;
+      const nextDay = Math.min(7, cur + 1);
       document.getElementById("dStatus").innerText = done
-        ? "Claimed! Come back tomorrow for Day " + (state.streak >= 7 ? 1 : state.streak + 1)
+        ? "Claimed! Come back tomorrow"
         : "Login every day. Miss a day and it restarts from Day 1.";
       document.getElementById("dStreak").innerText = "🔥 " + cur + " / 7";
       document.getElementById("days").innerHTML = DAY_REWARD.map((r, i) => {
@@ -790,7 +735,7 @@
       if (done) { b.innerText = "✅ CLAIMED TODAY"; b.classList.add("off"); }
       else { b.innerHTML = "CLAIM DAY " + nextDay + " (+" + DAY_REWARD[nextDay - 1] + " " + R + ")"; b.classList.remove("off"); }
 
-      const e = state.earned;
+      const e = me.earned || 0;
       let reached = 0;
       TIERS.forEach((t, i) => { if (e >= t.at) reached = i + 1; });
       const curT = reached > 0 ? TIERS[reached - 1] : null;
@@ -852,9 +797,8 @@
     }).join("");
   }
 
-  /* ---------- USER ---------- */
+  /* ---------- USER UI ---------- */
   const user = tg.initDataUnsafe && tg.initDataUnsafe.user;
-  function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   document.getElementById("supName").innerText = SUPPORT_NAME + " ›";
   if (user) {
     const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ") || "Farmer";
@@ -862,25 +806,25 @@
     document.getElementById("pName").innerText = fullName;
     document.getElementById("pId").innerText = user.id;
     if (user.username) document.getElementById("pUser").innerText = "@" + user.username;
-    const av = document.getElementById("pAvatar");
     const initial = esc((fullName[0] || "F").toUpperCase());
+    const av = document.getElementById("pAvatar");
+    const mini = document.getElementById("miniAv");
     if (user.photo_url) {
       av.innerHTML = '<img src="' + esc(user.photo_url) + '" alt="" referrerpolicy="no-referrer">';
       av.firstChild.onerror = () => { av.innerHTML = initial; };
-    } else av.innerHTML = initial;
-
-    // Topbar mini avatar
-    const mini = document.getElementById("miniAv");
-    if (user.photo_url) {
       mini.innerHTML = '<img src="' + esc(user.photo_url) + '" alt="" referrerpolicy="no-referrer">';
       mini.firstChild.onerror = () => { mini.innerHTML = initial; };
-    } else mini.innerHTML = initial;
-
+    } else {
+      av.innerHTML = initial;
+      mini.innerHTML = initial;
+    }
     inviteLink = BOT_LINK + "?startapp=ref_" + user.id;
   }
   document.getElementById("invLink").innerText = inviteLink;
-  save();
+
+  /* ---------- START ---------- */
   render();
+  loadMe();
   setInterval(render, 1000);
 
   /* ---------- LOADING ANIMATION ---------- */
