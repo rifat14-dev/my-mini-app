@@ -175,10 +175,6 @@
   .winput { display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border-radius: 14px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 15px; outline: none; user-select: text; }
   .wsec { margin: 18px 4px 0; font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; }
 
-  /* SOON */
-  .soonbox { text-align: center; padding: 60px 20px; font-size: 20px; font-weight: bold; letter-spacing: 2px; }
-  .soonbox div { margin-top: 10px; font-size: 13px; font-weight: normal; opacity: .85; }
-
   /* NAV */
   .nav { display: flex; justify-content: space-around; padding: 8px 2px calc(8px + env(safe-area-inset-bottom)); background: rgba(20,45,10,.8); backdrop-filter: blur(8px); border-top: 1px solid rgba(255,255,255,.2); }
   .nav div { flex: 1; text-align: center; font-size: 9px; letter-spacing: .5px; opacity: .65; }
@@ -441,9 +437,9 @@
   async function api(path, body) {
     try {
       const r = await fetch(SERVER + path, {
-        method: body ? "POST" : "GET",
+        method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: body ? JSON.stringify(Object.assign({ initData: INIT }, body)) : undefined,
+        body: JSON.stringify(Object.assign({ initData: INIT }, body || {})),
       });
       return await r.json();
     } catch (e) {
@@ -501,8 +497,9 @@
   const DAY_REWARD = [100, 200, 300, 400, 500, 600, 700];
 
   /* ---------- STATE (সার্ভার থেকে আসে) ---------- */
-  let me = { coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0, name: "", id: 0 };
-  let state = { plots: KEYS.map(() => null), tc: TIERS.map(() => false), wd: [] };
+  let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0 };
+  let plots = KEYS.map(() => null);
+  let tiersClaimed = TIERS.map(() => false);
 
   function vipActive() { return me.vip_level > 0 && Date.now() / 1000 < me.vip_until; }
   function vipLevel() { return vipActive() ? me.vip_level : 0; }
@@ -533,18 +530,31 @@
   function esc(t) { return String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 
   /* ---------- LOAD FROM SERVER ---------- */
-  async function loadMe() {
-    const r = await api("/me", {});
-    if (r.ok) {
-      me = Object.assign(me, {
-        id: r.id, name: r.name, coins: r.coins, earned: r.earned,
-        streak: r.streak, last_bonus: r.last_bonus,
-        vip_level: r.vip_level, vip_until: r.vip_until, referred_by: r.referred_by,
-      });
-    } else {
-      toast("Server e problem ⚠️");
-    }
+  async function loadState() {
+    const r = await api("/state");
+    if (!r.ok) { toast("Server e problem ⚠️"); render(); return; }
+    const u = r.user || {};
+    me.coins = Number(u.coins || 0);
+    me.earned = Number(u.earned || 0);
+    me.streak = Number(u.streak || 0);
+    me.last_bonus = u.last_bonus || "";
+    plots = KEYS.map(() => null);
+    (r.plots || []).forEach(p => {
+      plots[KEYS.indexOf(p.crop)] = null;
+      plots[p.slot] = { c: p.crop, t: p.planted_at * 1000, w: p.watched };
+    });
+    tiersClaimed = TIERS.map((t, i) => (r.tiers || []).indexOf(i) >= 0);
     render();
+  }
+
+  async function loadMe() {
+    const r = await api("/me");
+    if (r.ok) {
+      me.id = r.id;
+      me.name = r.name;
+      me.vip_level = r.vip_level;
+      me.vip_until = r.vip_until;
+    }
   }
 
   /* ---------- ADS ---------- */
@@ -626,7 +636,7 @@
     document.getElementById("wdAmt").value = "";
     haptic();
     toast("Request hoyeche ✅");
-    await loadMe();
+    await loadState();
     try { tg.openTelegramLink(WITHDRAW_GROUP); } catch (e) { window.open(WITHDRAW_GROUP, "_blank"); }
   }
 
@@ -634,35 +644,72 @@
     document.getElementById("wdBal").innerText = full(me.coins);
     document.getElementById("wdCash").innerText = cashText(me.coins);
     document.getElementById("wdMin").innerText = full(WITHDRAW_MIN);
-    const hist = document.getElementById("wdHist");
-    hist.innerHTML = '<div class="wrow"><span>Withdraw history will show here</span></div>';
+    document.getElementById("wdHist").innerHTML = '<div class="wrow"><span>Withdraw history</span></div>';
   }
 
   /* ---------- DAILY BONUS ---------- */
   function todayStr() {
-    const d = new Date();
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const d = new Date(Date.now() + 6 * 3600 * 1000);
+    return d.toISOString().slice(0, 10);
   }
   function claimedToday() { return me.last_bonus === todayStr(); }
 
-  function claimBonus() {
-    toast("Bonus server update er por ashbe");
+  async function claimBonus() {
+    if (claimedToday()) { toast("Already claimed today ✅"); return; }
+    const r = await api("/bonus");
+    if (!r.ok) { toast(r.error || "Bonus failed"); return; }
+    haptic();
+    toast("Day " + r.day + ": +" + r.reward + " " + R);
+    await loadState();
   }
   document.getElementById("claimBtn").onclick = claimBonus;
 
   /* ---------- RANK REWARDS ---------- */
-  function claimTier(i) {
-    toast("Rank reward server update er por ashbe");
+  async function claimTier(i) {
+    if (adBusy || tiersClaimed[i]) return;
+    if (me.earned < TIERS[i].at) { toast("Not unlocked yet 🔒"); return; }
+    const ok = await runAds(1, 1);
+    if (!ok) { toast("Ad cancelled"); return; }
+    const r = await api("/tier", { tier: i });
+    if (!r.ok) { toast(r.error || "Claim failed"); return; }
+    toast(TIERS[i].e + " " + TIERS[i].n + " +" + TIER_REWARD + " " + R);
+    await loadState();
   }
 
   /* ---------- FARM ---------- */
-  function tapPlot(i) {
-    toast("Farm server update er por ashbe");
+  async function tapPlot(i) {
+    if (adBusy) return;
+    const k = KEYS[i];
+    const c = CROPS[k];
+    if (isLocked(k)) { toast("🔒 " + c.n + " is locked"); return; }
+    const p = plots[i];
+
+    if (!p) {
+      const r = await api("/plant", { slot: i, crop: k });
+      if (!r.ok) { toast(r.error || "Plant failed"); return; }
+      haptic();
+      toast("🌱 " + c.n + " planted!");
+      await loadState();
+      return;
+    }
+
+    const left = c.time - (Date.now() - p.t) / 1000;
+    if (left > 0) { toast("Not ready yet ⏳"); return; }
+
+    const ok = await runAds((p.w || 0) + 1, c.ads);
+    if (!ok) { toast("Ad cancelled"); return; }
+
+    const r = await api("/claim", { slot: i });
+    if (!r.ok) { toast(r.error || "Claim failed"); return; }
+    haptic();
+    if (!r.done) toast("Ad " + r.watched + "/" + r.ads + " done ✅");
+    else toast("+" + r.sell + " " + R);
+    await loadState();
   }
 
   /* ---------- VIP ---------- */
   function adminActivate(lv) {
-    toast("Admin activate server update er por ashbe");
+    toast("Admin activate bot diye hobe");
   }
 
   function contactBuy(lv) {
@@ -754,7 +801,7 @@
         document.getElementById("rkNum").innerText = full(e) + " rice";
       }
 
-      const sig = TIERS.map((t, i) => state.tc[i] ? "d" : (e >= t.at ? "c" : "l")).join("");
+      const sig = TIERS.map((t, i) => tiersClaimed[i] ? "d" : (e >= t.at ? "c" : "l")).join("");
       if (sig !== tierSig) {
         tierSig = sig;
         document.getElementById("tiers").innerHTML = TIERS.map((t, i) => {
@@ -778,7 +825,7 @@
 
     document.getElementById("grid").innerHTML = KEYS.map((k, i) => {
       const c = CROPS[k];
-      const p = state.plots[i];
+      const p = plots[i];
       if (isLocked(k)) {
         return '<div class="plot locked" onclick="tapPlot(' + i + ')">' + ic(c.icon) +
           '<div class="nm">' + c.n + '</div><small>🔒 Locked</small></div>';
@@ -824,7 +871,7 @@
 
   /* ---------- START ---------- */
   render();
-  loadMe();
+  loadMe().then(loadState);
   setInterval(render, 1000);
 
   /* ---------- LOADING ANIMATION ---------- */
