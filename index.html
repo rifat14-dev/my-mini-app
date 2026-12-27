@@ -172,8 +172,8 @@
   .wrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; }
   .wrow + .wrow { border-top: 1px solid rgba(255,255,255,.12); }
   .wrow span:first-child { opacity: .75; }
-  .winput { display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border-radius: 14px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 15px; outline: none; user-select: text; }
-  .wsec { margin: 18px 4px 0; font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; }
+  .winput { display: block; width: calc(100% - 28px); margin: 8px 14px 0; padding: 13px; border-radius: 14px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 15px; outline: none; user-select: text; }
+  .wsec { margin: 18px 14px 0; font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; }
 
   /* NAV */
   .nav { display: flex; justify-content: space-around; padding: 8px 2px calc(8px + env(safe-area-inset-bottom)); background: rgba(20,45,10,.8); backdrop-filter: blur(8px); border-top: 1px solid rgba(255,255,255,.2); }
@@ -402,11 +402,12 @@
         <div class="wrow"><span>Cash</span><b id="wdCash">$0.00</b></div>
         <div class="wrow"><span>Minimum</span><b id="wdMin">-</b></div>
       </div>
+      <div class="wsec">AMOUNT (COINS)</div>
       <input id="wdAmt" class="winput" type="number" inputmode="numeric" placeholder="Amount">
+      <div class="wsec">BINANCE ADDRESS (BEP20 / BSC)</div>
+      <input id="wdAddr" class="winput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
       <button class="btn" onclick="submitWithdraw()">REQUEST WITHDRAW</button>
-      <div class="wsec">HISTORY</div>
-      <div class="wbox" id="wdHist"></div>
-      <div class="inote">Request korar por withdraw group e message pathate hobe. Owner accept korle payment hobe.</div>
+      <div class="inote">1000 ধান = $0.01 (1 cent). শুধু Binance Smart Chain (BEP20) address দাও।</div>
     </div>
   </div>
 
@@ -641,25 +642,26 @@
   /* ---------- WITHDRAW ---------- */
   async function submitWithdraw() {
     const amt = Math.floor(Number(document.getElementById("wdAmt").value));
+    const addr = document.getElementById("wdAddr").value.trim();
     if (!amt || amt <= 0) { toast("Amount likho"); return; }
     if (amt < WITHDRAW_MIN) { toast("Minimum " + full(WITHDRAW_MIN)); return; }
     if (amt > me.coins) { toast("Balance kom ache"); return; }
+    if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { toast("BEP20 address thik koro"); return; }
 
-    const r = await api("/withdraw", { amount: amt });
+    const r = await api("/withdraw", { amount: amt, address: addr });
     if (!r.ok) { toast(r.error || "Withdraw failed"); return; }
 
     document.getElementById("wdAmt").value = "";
+    document.getElementById("wdAddr").value = "";
     haptic();
-    toast("Request hoyeche ✅");
+    toast("Request hoyeche ✅ Owner check korbe");
     await loadState();
-    try { tg.openTelegramLink(WITHDRAW_GROUP); } catch (e) { window.open(WITHDRAW_GROUP, "_blank"); }
   }
 
   function renderWithdraw() {
     document.getElementById("wdBal").innerText = full(me.coins);
     document.getElementById("wdCash").innerText = cashText(me.coins);
     document.getElementById("wdMin").innerText = full(WITHDRAW_MIN);
-    document.getElementById("wdHist").innerHTML = '<div class="wrow"><span>Withdraw history</span></div>';
   }
 
   /* ---------- DAILY BONUS ---------- */
