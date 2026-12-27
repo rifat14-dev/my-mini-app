@@ -370,10 +370,10 @@
         </div>
       </div>
       <div class="istat">
-        <div class="row"><span>Friends joined</span><b>0</b></div>
-        <div class="row"><span>Invite rewards</span><b>Coming soon</b></div>
+        <div class="row"><span>Friends joined</span><b id="invFriends">0</b></div>
+        <div class="row"><span>Invite rewards</span><b id="invEarned">0</b></div>
       </div>
-      <div class="inote">Counting joined friends and giving rewards needs a server to check them safely. For now you can share your link.</div>
+      <div class="inote">Your friend joins with your link, and you get 5% of the rice they sell. Rewards are added to your main balance.</div>
     </div>
   </div>
 
@@ -500,6 +500,7 @@
   let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0 };
   let plots = KEYS.map(() => null);
   let tiersClaimed = TIERS.map(() => false);
+  let referral = { friends: 0, earned: 0 };
 
   function vipActive() { return me.vip_level > 0 && Date.now() / 1000 < me.vip_until; }
   function vipLevel() { return vipActive() ? me.vip_level : 0; }
@@ -540,7 +541,6 @@
     me.last_bonus = u.last_bonus || "";
     plots = KEYS.map(() => null);
     (r.plots || []).forEach(p => {
-      plots[KEYS.indexOf(p.crop)] = null;
       plots[p.slot] = { c: p.crop, t: p.planted_at * 1000, w: p.watched };
     });
     tiersClaimed = TIERS.map((t, i) => (r.tiers || []).indexOf(i) >= 0);
@@ -555,6 +555,20 @@
       me.vip_level = r.vip_level;
       me.vip_until = r.vip_until;
     }
+  }
+
+  async function loadReferrals() {
+    const r = await api("/referrals");
+    if (r.ok) {
+      referral.friends = Number(r.friends || 0);
+      referral.earned = Number(r.earned || 0);
+    }
+    renderInvite();
+  }
+
+  function renderInvite() {
+    document.getElementById("invFriends").innerText = full(referral.friends);
+    document.getElementById("invEarned").innerText = full(referral.earned) + " 🌾";
   }
 
   /* ---------- ADS ---------- */
@@ -585,6 +599,7 @@
       if (n) n.classList.toggle("on", p === name);
     });
     haptic();
+    if (name === "invite") loadReferrals();
     render();
     if (name === "home") document.getElementById("p-home").scrollTop = 0;
   }
