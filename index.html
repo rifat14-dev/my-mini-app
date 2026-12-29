@@ -469,7 +469,6 @@
     { lv: 3, n: "VIP 3", days: 7, price: "0.40 cent", boost: 0.25, unlocks: ["cauli", "tomato", "berry"] }
   ];
 
-  const ADMIN_IDS = [7304218880];
   const CONTACT_USERNAME = "UzJoy7";
   const SUPPORT_NAME = "@UzJoy7";
 
@@ -498,7 +497,7 @@
   const DAY_REWARD = [100, 200, 300, 400, 500, 600, 700];
 
   /* ---------- STATE (সার্ভার থেকে আসে) ---------- */
-  let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0 };
+  let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0, deposit_address: "", vip_prices: {} };
   let plots = KEYS.map(() => null);
   let tiersClaimed = TIERS.map(() => false);
   let referral = { friends: 0, earned: 0 };
@@ -511,7 +510,6 @@
     if (!lv) return true;
     return VIP[lv - 1].unlocks.indexOf(k) < 0;
   }
-  function isAdmin() { return ADMIN_IDS.indexOf(Number(me.id)) >= 0; }
 
   /* ---------- HELPERS ---------- */
   function toast(m) {
@@ -555,6 +553,8 @@
       me.name = r.name;
       me.vip_level = r.vip_level;
       me.vip_until = r.vip_until;
+      me.deposit_address = r.deposit_address || "";
+      me.vip_prices = r.vip_prices || {};
     }
   }
 
@@ -725,40 +725,31 @@
   }
 
   /* ---------- VIP ---------- */
-  function adminActivate(lv) {
-    toast("Admin activate bot diye hobe");
-  }
-
-  function contactBuy(lv) {
-    haptic();
-    const t = VIP[lv - 1];
-    const msg = "Hi, I want to buy " + t.n + " (" + t.price + ")";
-    const url = "https://t.me/" + CONTACT_USERNAME + "?text=" + encodeURIComponent(msg);
-    try { tg.openTelegramLink(url); } catch (e) { window.open(url, "_blank"); }
-  }
-
   let vipSig = "";
   function renderVip() {
     const lv = vipLevel();
     const act = vipActive();
-    const admin = isAdmin();
-    const sig = lv + "|" + (act ? 1 : 0) + "|" + (admin ? 1 : 0);
+    const sig = lv + "|" + (act ? 1 : 0);
     if (sig !== vipSig) {
       vipSig = sig;
+      const prices = me.vip_prices || {};
       document.getElementById("vipCards").innerHTML = VIP.map(t => {
         const owned = act && lv === t.lv;
         const have = act && lv >= t.lv;
         const crops = t.unlocks.map(k => CROPS[k].n).join(", ");
-        let btn;
-        if (owned) btn = '<button class="btn off" disabled>✅ ACTIVE</button>';
-        else if (have) btn = '<button class="btn off" disabled>INCLUDED</button>';
-        else if (admin) btn = '<button class="btn" onclick="adminActivate(' + t.lv + ')">ADMIN ACTIVATE · ' + t.price + '</button>';
-        else btn = '<button class="btn" onclick="contactBuy(' + t.lv + ')">💬 BUY · ' + t.price + '</button>';
+        const price = prices[String(t.lv)] || t.price;
+        let box;
+        if (owned) box = '<button class="btn off" disabled>✅ ACTIVE</button>';
+        else if (have) box = '<button class="btn off" disabled>INCLUDED</button>';
+        else box = '<div class="wsec">Ei address e pathao:</div>' +
+          '<div class="ilink">' + esc(me.deposit_address || "") + '</div>' +
+          '<input id="vipAddr' + t.lv + '" class="winput" type="text" placeholder="Tomar pathano BEP20 address (0x...)" autocomplete="off" spellcheck="false">' +
+          '<button class="btn" onclick="vipConfirm(' + t.lv + ')">কনফার্ম</button>';
         return '<div class="vcard' + (owned ? ' on' : '') + '">' +
           '<div class="vh">👑 ' + t.n + '</div>' +
           '<div class="vd">' + t.days + ' days</div>' +
-          '<div class="vp">💰 Income +' + Math.round(t.boost * 100) + '%<br>🔓 ' + crops + '</div>' +
-          btn + '</div>';
+          '<div class="vp">💰 Income +' + Math.round(t.boost * 100) + '%<br>🔓 ' + crops + '<br>💵 ' + price + '</div>' +
+          box + '</div>';
       }).join("");
     }
     const st = document.getElementById("vipStatus");
@@ -768,6 +759,16 @@
     } else {
       st.innerText = "No VIP active. Buy one to unlock crops!";
     }
+  }
+
+  async function vipConfirm(lv) {
+    const addr = (document.getElementById("vipAddr" + lv).value || "").trim();
+    if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { toast("BEP20 address thik koro"); return; }
+    const r = await api("/vip/order", { level: lv, address: addr });
+    if (!r.ok) { toast(r.error || "Order failed"); return; }
+    haptic();
+    toast("Confirm hoyeche ✅ Owner check korbe");
+    document.getElementById("vipAddr" + lv).value = "";
   }
 
   /* ---------- RENDER ---------- */
