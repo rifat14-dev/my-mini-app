@@ -73,6 +73,7 @@
   .btn { display: block; width: calc(100% - 28px); margin: 14px 14px 0; padding: 13px; border: none; border-radius: 14px; font-size: 15px; font-weight: bold; letter-spacing: 1px; color: #fff; background: #ef6c00; box-shadow: 0 4px 0 #bf360c; }
   .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #bf360c; }
   .btn.off { background: #78909c; box-shadow: 0 4px 0 #455a64; }
+  .btn.alt { background: #455a64; box-shadow: 0 4px 0 #263238; }
   .btn .ic { font-size: 16px; }
 
   /* AD OVERLAY */
@@ -134,7 +135,6 @@
   .ibox .ilink { margin-top: 8px; padding: 10px; border-radius: 10px; font-size: 12px; background: rgba(255,255,255,.12); word-break: break-all; user-select: text; }
   .ibtns { display: flex; gap: 8px; margin-top: 12px; }
   .ibtns .btn { margin: 0; width: auto; flex: 1; padding: 12px 6px; font-size: 14px; }
-  .ibtns .btn.alt { background: #455a64; box-shadow: 0 4px 0 #263238; }
   .istat { margin-top: 14px; padding: 12px 14px; border-radius: 16px; text-align: left; background: rgba(0,0,0,.28); }
   .istat .row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 4px 0; }
   .istat .row span:first-child { opacity: .75; }
@@ -165,9 +165,21 @@
   .vp { margin-top: 8px; font-size: 13px; line-height: 1.6; }
   .vcard .btn { margin: 10px 0 0; width: 100%; }
 
+  /* SEND PAGE (table style) */
+  .sendwrap { padding: 14px; }
+  .sendhead { margin-top: 14px; font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #fff176; text-align: center; }
+  .sendtable { margin-top: 12px; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45); }
+  .sendrow { padding: 14px; }
+  .sendrow + .sendrow { border-top: 1px solid rgba(255,255,255,.15); }
+  .sendlabel { font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; margin-bottom: 8px; }
+  .addrtext { font-size: 14px; word-break: break-all; line-height: 1.5; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.12); cursor: pointer; }
+  .copybtn { margin-top: 10px; }
+  .sendinput { display: block; width: 100%; padding: 12px; border-radius: 12px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 14px; outline: none; user-select: text; }
+  .sendconfirm { margin: 14px 0 0; }
+  .wdback { font-size: 14px; font-weight: bold; padding: 6px 0; color: #fff176; }
+
   /* WITHDRAW */
   .wd { padding: 14px; }
-  .wdback { font-size: 14px; font-weight: bold; padding: 6px 0; color: #fff176; }
   .wbox { margin-top: 12px; border-radius: 16px; background: rgba(0,0,0,.28); padding: 4px 14px; }
   .wrow { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; font-size: 14px; }
   .wrow + .wrow { border-top: 1px solid rgba(255,255,255,.12); }
@@ -355,6 +367,26 @@
     </div>
   </div>
 
+  <!-- SEND PAGE (opens when a VIP card is tapped) -->
+  <div class="page" id="p-send">
+    <div class="sendwrap">
+      <div class="wdback" onclick="go('vip')">‹ Back</div>
+      <div class="sendhead" id="sendTitle">VIP</div>
+      <div class="sendtable">
+        <div class="sendrow">
+          <div class="sendlabel">SEND THIS WALLET</div>
+          <div class="addrtext" id="sendAddrText" onclick="copyDeposit()">-</div>
+          <button class="btn alt copybtn" onclick="copyDeposit()">📋 COPY</button>
+        </div>
+        <div class="sendrow">
+          <div class="sendlabel">YOUR WALLET ADDRESS</div>
+          <input id="sendAddr" class="sendinput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
+        </div>
+      </div>
+      <button class="btn sendconfirm" onclick="confirmSend()">Confirm</button>
+    </div>
+  </div>
+
   <!-- INVITE -->
   <div class="page" id="p-invite">
     <div class="inv">
@@ -501,6 +533,7 @@
   let plots = KEYS.map(() => null);
   let tiersClaimed = TIERS.map(() => false);
   let referral = { friends: 0, earned: 0 };
+  let sendLv = 0;
 
   function vipActive() { return me.vip_level > 0 && Date.now() / 1000 < me.vip_until; }
   function vipLevel() { return vipActive() ? me.vip_level : 0; }
@@ -592,7 +625,7 @@
   }
 
   /* ---------- NAVIGATION ---------- */
-  const PAGES = ["home", "farm", "vip", "invite", "profile", "withdraw"];
+  const PAGES = ["home", "farm", "vip", "send", "invite", "profile", "withdraw"];
   function go(name) {
     PAGES.forEach(p => {
       document.getElementById("p-" + p).classList.toggle("on", p === name);
@@ -601,6 +634,7 @@
     });
     haptic();
     if (name === "invite") loadReferrals();
+    if (name === "send") renderSend();
     render();
     if (name === "home") document.getElementById("p-home").scrollTop = 0;
   }
@@ -615,22 +649,24 @@
     const url = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + encodeURIComponent(SHARE_TEXT);
     try { tg.openTelegramLink(url); } catch (e) { copyInvite(); }
   }
-  function copyInvite() {
+  function copyText(text, okMsg) {
     haptic();
-    const done = () => toast("Link copied ✅");
+    const done = () => toast(okMsg);
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(inviteLink).then(done).catch(fallbackCopy);
+      navigator.clipboard.writeText(text).then(done).catch(fallbackCopy);
     } else fallbackCopy();
     function fallbackCopy() {
       try {
         const ta = document.createElement("textarea");
-        ta.value = inviteLink; ta.style.position = "fixed"; ta.style.opacity = "0";
+        ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
         document.body.appendChild(ta); ta.select();
         document.execCommand("copy"); document.body.removeChild(ta);
         done();
-      } catch (e) { toast("Press and hold the link to copy"); }
+      } catch (e) { toast("Press and hold to copy"); }
     }
   }
+  function copyInvite() { copyText(inviteLink, "Link copied ✅"); }
+  function copyDeposit() { copyText(me.deposit_address || "", "Copied ✅"); }
 
   /* ---------- SUPPORT ---------- */
   function contactSupport() {
@@ -741,10 +777,7 @@
         let box;
         if (owned) box = '<button class="btn off" disabled>✅ ACTIVE</button>';
         else if (have) box = '<button class="btn off" disabled>INCLUDED</button>';
-        else box = '<div class="wsec">Ei address e pathao:</div>' +
-          '<div class="ilink">' + esc(me.deposit_address || "") + '</div>' +
-          '<input id="vipAddr' + t.lv + '" class="winput" type="text" placeholder="Tomar pathano BEP20 address (0x...)" autocomplete="off" spellcheck="false">' +
-          '<button class="btn" onclick="vipConfirm(' + t.lv + ')">কনফার্ম</button>';
+        else box = '<button class="btn" onclick="openSend(' + t.lv + ')">Send this wallet</button>';
         return '<div class="vcard' + (owned ? ' on' : '') + '">' +
           '<div class="vh">👑 ' + t.n + '</div>' +
           '<div class="vd">' + t.days + ' days</div>' +
@@ -761,14 +794,30 @@
     }
   }
 
-  async function vipConfirm(lv) {
-    const addr = (document.getElementById("vipAddr" + lv).value || "").trim();
+  /* ---------- SEND PAGE ---------- */
+  function openSend(lv) {
+    sendLv = lv;
+    haptic();
+    go("send");
+  }
+
+  function renderSend() {
+    if (!sendLv) return;
+    const t = VIP[sendLv - 1];
+    document.getElementById("sendTitle").innerText = "👑 " + t.n;
+    document.getElementById("sendAddrText").innerText = me.deposit_address || "-";
+  }
+
+  async function confirmSend() {
+    const addr = (document.getElementById("sendAddr").value || "").trim();
+    if (!sendLv) { toast("VIP select koro"); return; }
     if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { toast("BEP20 address thik koro"); return; }
-    const r = await api("/vip/order", { level: lv, address: addr });
+    const r = await api("/vip/order", { level: sendLv, address: addr });
     if (!r.ok) { toast(r.error || "Order failed"); return; }
     haptic();
     toast("Confirm hoyeche ✅ Owner check korbe");
-    document.getElementById("vipAddr" + lv).value = "";
+    document.getElementById("sendAddr").value = "";
+    go("vip");
   }
 
   /* ---------- RENDER ---------- */
