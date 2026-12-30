@@ -378,11 +378,11 @@
           <div class="addrtext" id="sendAddrText" onclick="copyDeposit()">-</div>
           <button class="btn alt copybtn" onclick="copyDeposit()">📋 COPY</button>
         </div>
-        <div class="sendrow">
-          <div class="sendlabel">YOUR WALLET ADDRESS</div>
-          <input id="sendAddr" class="sendinput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
-        </div>
       </div>
+      <div class="wsec">AMOUNT</div>
+      <input id="sendAmt" class="winput" type="number" inputmode="decimal" placeholder="Amount">
+      <div class="wsec">BINANCE ADDRESS (BEP20 / BSC)</div>
+      <input id="sendAddr" class="winput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
       <button class="btn sendconfirm" onclick="confirmSend()">Confirm</button>
     </div>
   </div>
@@ -809,13 +809,16 @@
   }
 
   async function confirmSend() {
+    const amt = Number(document.getElementById("sendAmt").value);
     const addr = (document.getElementById("sendAddr").value || "").trim();
     if (!sendLv) { toast("VIP select koro"); return; }
+    if (!amt || amt <= 0) { toast("Amount likho"); return; }
     if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { toast("BEP20 address thik koro"); return; }
-    const r = await api("/vip/order", { level: sendLv, address: addr });
+    const r = await api("/vip/order", { level: sendLv, amount: amt, address: addr });
     if (!r.ok) { toast(r.error || "Order failed"); return; }
     haptic();
     toast("Confirm hoyeche ✅ Owner check korbe");
+    document.getElementById("sendAmt").value = "";
     document.getElementById("sendAddr").value = "";
     go("vip");
   }
