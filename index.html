@@ -165,7 +165,7 @@
   .vp { margin-top: 8px; font-size: 13px; line-height: 1.6; }
   .vcard .btn { margin: 10px 0 0; width: 100%; }
 
-  /* SEND PAGE (table style) */
+  /* SEND PAGE */
   .sendwrap { padding: 14px; }
   .sendhead { margin-top: 14px; font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #fff176; text-align: center; }
   .sendtable { margin-top: 12px; border-radius: 16px; overflow: hidden; background: rgba(0,0,0,.28); border: 2px solid rgba(255,241,118,.45); }
@@ -777,7 +777,7 @@
         let box;
         if (owned) box = '<button class="btn off" disabled>✅ ACTIVE</button>';
         else if (have) box = '<button class="btn off" disabled>INCLUDED</button>';
-        else box = '<button class="btn" onclick="openSend(' + t.lv + ')">Send this wallet</button>';
+        else box = '<button class="btn" onclick="openSend(' + t.lv + ')">Buy</button>';
         return '<div class="vcard' + (owned ? ' on' : '') + '">' +
           '<div class="vh">👑 ' + t.n + '</div>' +
           '<div class="vd">' + t.days + ' days</div>' +
