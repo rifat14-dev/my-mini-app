@@ -817,7 +817,7 @@
     const r = await api("/vip/order", { level: sendLv, amount: amt, address: addr });
     if (!r.ok) { toast(r.error || "Order failed"); return; }
     haptic();
-    toast("Confirm hoyeche ✅ Owner check korbe");
+    toast("Confirmed ✅ Wait, owner is checking");
     document.getElementById("sendAmt").value = "";
     document.getElementById("sendAddr").value = "";
     go("vip");
