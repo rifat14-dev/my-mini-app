@@ -173,13 +173,13 @@
   .sendrow + .sendrow { border-top: 1px solid rgba(255,255,255,.15); }
   .sendlabel { font-size: 12px; letter-spacing: 2px; font-weight: bold; color: #fff176; margin-bottom: 8px; }
   .addrtext { font-size: 14px; word-break: break-all; line-height: 1.5; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.12); cursor: pointer; }
-  .copybtn { margin-top: 10px; }
   .addrline { display: flex; align-items: center; gap: 8px; }
   .addrline .addrtext { flex: 1; min-width: 0; }
   .copymini { flex-shrink: 0; width: 42px; height: 42px; border: none; border-radius: 10px; font-size: 18px; color: #fff; background: #455a64; box-shadow: 0 3px 0 #263238; }
   .copymini:active { transform: translateY(2px); box-shadow: 0 1px 0 #263238; }
   .sendinput { display: block; width: 100%; padding: 12px; border-radius: 12px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff; font-size: 14px; outline: none; user-select: text; }
   .sendconfirm { margin: 14px 0 0; }
+  .sendfixed { padding: 14px; border-radius: 14px; border: 2px solid rgba(255,241,118,.45); background: rgba(0,0,0,.3); color: #fff176; font-size: 16px; font-weight: bold; margin: 8px 14px 0; }
   .wdback { font-size: 14px; font-weight: bold; padding: 6px 0; color: #fff176; }
 
   /* WITHDRAW */
@@ -385,8 +385,8 @@
           </div>
         </div>
       </div>
-      <div class="wsec">AMOUNT</div>
-      <input id="sendAmt" class="winput" type="number" inputmode="decimal" placeholder="Amount">
+      <div class="wsec">AMOUNT (FIXED)</div>
+      <div class="sendfixed" id="sendAmtText">-</div>
       <div class="wsec">BINANCE ADDRESS (BEP20 / BSC)</div>
       <input id="sendAddr" class="winput" type="text" placeholder="0x..." autocomplete="off" spellcheck="false">
       <button class="btn sendconfirm" onclick="confirmSend()">Confirm</button>
@@ -535,7 +535,7 @@
   const DAY_REWARD = [100, 200, 300, 400, 500, 600, 700];
 
   /* ---------- STATE (সার্ভার থেকে আসে) ---------- */
-  let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0, deposit_address: "", vip_prices: {} };
+  let me = { id: 0, name: "", coins: 0, earned: 0, streak: 0, last_bonus: "", vip_level: 0, vip_until: 0, deposit_address: "", vip_prices: {}, vip_amounts: {} };
   let plots = KEYS.map(() => null);
   let tiersClaimed = TIERS.map(() => false);
   let referral = { friends: 0, earned: 0 };
@@ -594,6 +594,7 @@
       me.vip_until = r.vip_until;
       me.deposit_address = r.deposit_address || "";
       me.vip_prices = r.vip_prices || {};
+      me.vip_amounts = r.vip_amounts || {};
     }
   }
 
@@ -812,19 +813,18 @@
     const t = VIP[sendLv - 1];
     document.getElementById("sendTitle").innerText = "👑 " + t.n;
     document.getElementById("sendAddrText").innerText = me.deposit_address || "-";
+    const amt = me.vip_amounts && me.vip_amounts[String(sendLv)];
+    document.getElementById("sendAmtText").innerText = amt ? Number(amt).toFixed(2) + " cent" : "-";
   }
 
   async function confirmSend() {
-    const amt = Number(document.getElementById("sendAmt").value);
     const addr = (document.getElementById("sendAddr").value || "").trim();
     if (!sendLv) { toast("VIP select koro"); return; }
-    if (!amt || amt <= 0) { toast("Amount likho"); return; }
     if (!/^0x[a-fA-F0-9]{40}$/.test(addr)) { toast("BEP20 address thik koro"); return; }
-    const r = await api("/vip/order", { level: sendLv, amount: amt, address: addr });
+    const r = await api("/vip/order", { level: sendLv, address: addr });
     if (!r.ok) { toast(r.error || "Order failed"); return; }
     haptic();
     toast("Confirmed ✅ Wait, owner is checking");
-    document.getElementById("sendAmt").value = "";
     document.getElementById("sendAddr").value = "";
     go("vip");
   }
